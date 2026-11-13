@@ -4,6 +4,7 @@
 * Support the `{package}` placeholder in `publish.yml`'s `working-directory` input, expanding `<package>` from `<package>-v<version>` release tags.
 * Add an opt-in `attest` input to `publish.yml` that generates a Sigstore build provenance attestation for the package archive (`actions/attest`) and uploads it as the `attestation-bundle` workflow artifact. Callers setting `attest: true` must also grant `attestations: write`.
 * Verify the SHA-256 digest of the `package-archive` artifact in `attest` and `publish` against a `package` job output so sibling jobs in the calling workflow cannot replace it.
+* Add an optional `bundled-files` input to `publish.yml` to include an explicit list of non-git files from `bundled-files-*` workflow artifacts in the package archive.
 
 [#181]: https://github.com/dart-lang/setup-dart/issues/181
 
