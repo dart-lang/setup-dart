@@ -3,6 +3,7 @@
 * Add the `dart install` bin directory to `PATH` ([#181][]).
 * Support the `{package}` placeholder in `publish.yml`'s `working-directory` input, expanding `<package>` from `<package>-v<version>` release tags.
 * Add an opt-in `attest` input to `publish.yml` that generates a Sigstore build provenance attestation for the package archive (`actions/attest`) and uploads it as the `attestation-bundle` workflow artifact. Callers setting `attest: true` must also grant `attestations: write`.
+* With `attest: true`, `publish.yml` also uploads the attestation to pub.dev (`dart pub publish --with-attestation`). This requires the package's `pubspec.yaml` to specify a `repository`.
 
 [#181]: https://github.com/dart-lang/setup-dart/issues/181
 
