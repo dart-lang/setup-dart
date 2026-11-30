@@ -7,9 +7,9 @@ import 'package:test/test.dart';
 
 void main() {
   group('parseCacheInput', () {
-    test('defaults to false when empty', () {
-      expect(parseCacheInput(''), isFalse);
-      expect(parseCacheInput('   '), isFalse);
+    test('defaults to true when empty', () {
+      expect(parseCacheInput(''), isTrue);
+      expect(parseCacheInput('   '), isTrue);
     });
 
     test('parses true and false case-insensitively', () {
@@ -23,6 +23,75 @@ void main() {
     test('throws FormatException on invalid values', () {
       expect(() => parseCacheInput('yes'), throwsFormatException);
       expect(() => parseCacheInput('1'), throwsFormatException);
+    });
+  });
+
+  group('extractDefaultBranch', () {
+    test('reads repository.default_branch from event JSON', () {
+      expect(
+        extractDefaultBranch('{"repository": {"default_branch": "main"}}'),
+        'main',
+      );
+      expect(
+        extractDefaultBranch('{"repository": {"default_branch": "master"}}'),
+        'master',
+      );
+    });
+
+    test('returns null when missing or malformed', () {
+      expect(extractDefaultBranch('{}'), isNull);
+      expect(extractDefaultBranch('{"repository": {}}'), isNull);
+      expect(
+        extractDefaultBranch('{"repository": {"default_branch": ""}}'),
+        isNull,
+      );
+      expect(extractDefaultBranch('not-json'), isNull);
+    });
+  });
+
+  group('isDefaultBranch', () {
+    test('matches refs/heads/<defaultBranch> only', () {
+      expect(
+        isDefaultBranch(githubRef: 'refs/heads/main', defaultBranch: 'main'),
+        isTrue,
+      );
+      expect(
+        isDefaultBranch(
+          githubRef: 'refs/heads/master',
+          defaultBranch: 'master',
+        ),
+        isTrue,
+      );
+    });
+
+    test('returns false for feature branches, PR refs, tags, and nulls', () {
+      expect(
+        isDefaultBranch(
+          githubRef: 'refs/heads/feature',
+          defaultBranch: 'main',
+        ),
+        isFalse,
+      );
+      expect(
+        isDefaultBranch(
+          githubRef: 'refs/pull/216/merge',
+          defaultBranch: 'main',
+        ),
+        isFalse,
+      );
+      expect(
+        isDefaultBranch(githubRef: 'refs/tags/v1.8.2', defaultBranch: 'main'),
+        isFalse,
+      );
+      expect(isDefaultBranch(githubRef: null, defaultBranch: 'main'), isFalse);
+      expect(
+        isDefaultBranch(githubRef: 'refs/heads/main', defaultBranch: null),
+        isFalse,
+      );
+      expect(
+        isDefaultBranch(githubRef: 'refs/heads/main', defaultBranch: ''),
+        isFalse,
+      );
     });
   });
 

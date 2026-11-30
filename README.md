@@ -62,14 +62,15 @@ The action takes the following inputs:
 
   * `cache`: Whether to cache the downloaded Dart SDK in the GitHub Actions
     cache.
-    * Defaults to `false` (opt-in) and is automatically skipped for `raw`
-      builds.
-    * Each cached Dart SDK is ~230–260 MB compressed against GitHub's 10 GB
-      per-repository cache limit. On fast GitHub-hosted runners, fresh GCS
-      downloads typically take 6–14s, so enabling `cache: true` is most useful
-      for reducing reliance on external GCS downloads or speeding up
-      bandwidth-constrained runners, while weighing cache quota usage against
-      your dependency/build caches.
+    * Defaults to `true` and is automatically skipped for `raw` builds.
+    * Restores from the cache on all runs (including pull requests and feature
+      branches), but only writes new cache entries on the repository's default
+      branch (`refs/heads/<default_branch>`). This prevents pull requests from
+      creating duplicate per-PR copies of the SDK while still letting every PR
+      hit the default branch's cache.
+    * Each cached Dart SDK is ~220–250 MiB compressed against GitHub's 10 GB
+      per-repository cache limit. Set `cache: false` if your repository is tight
+      on cache quota.
 
 ## Outputs
 

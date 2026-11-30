@@ -2,17 +2,58 @@
 // for details. All rights reserved. Use of this source code is governed by a
 // BSD-style license that can be found in the LICENSE file.
 
+import 'dart:convert';
+
 import 'package:path/path.dart' as path;
 
 /// Parses the `cache` action input (`'true'`, `'false'`, or empty).
+///
+/// Matches `action.yml`'s default (`true`) when empty.
 bool parseCacheInput(String input) {
   return switch (input.trim().toLowerCase()) {
-    '' || 'false' => false,
-    'true' => true,
+    '' || 'true' => true,
+    'false' => false,
     _ => throw FormatException(
         "Unrecognized cache value '$input'. Expected 'true' or 'false'.",
       ),
   };
+}
+
+/// Extracts `repository.default_branch` from a GitHub Actions event payload
+/// JSON string, returning `null` if unavailable or malformed.
+String? extractDefaultBranch(String eventJson) {
+  try {
+    final decoded = jsonDecode(eventJson);
+    if (decoded is Map<String, Object?>) {
+      final repo = decoded['repository'];
+      if (repo is Map<String, Object?>) {
+        final branch = repo['default_branch'];
+        if (branch is String && branch.isNotEmpty) {
+          return branch;
+        }
+      }
+    }
+  } catch (_) {
+    // Ignore malformed event payloads and fall back to not saving.
+  }
+  return null;
+}
+
+/// Returns true only when [githubRef] is the repository's [defaultBranch]
+/// (`refs/heads/<defaultBranch>`).
+///
+/// Restricting `saveCache` to the default branch prevents PRs from writing
+/// duplicate per-PR SDK caches that can blow past the 10 GB repo cache cap,
+/// while still allowing all PRs and feature branches to restore from the
+/// default branch's cache.
+bool isDefaultBranch({
+  required String? githubRef,
+  required String? defaultBranch,
+}) {
+  if (githubRef == null || defaultBranch == null || defaultBranch.isEmpty) {
+    return false;
+  }
+  return githubRef == 'refs/heads/$defaultBranch';
 }
 
 /// Builds an exact GitHub Actions cache key for a resolved Dart SDK version.

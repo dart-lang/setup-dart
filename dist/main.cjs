@@ -5506,7 +5506,7 @@
     _impl(args) {
       var $async$goto = 0,
         $async$completer = A._makeAsyncAwaitCompleter(type$.void),
-        $async$returnValue, $async$handler = 2, $async$errorStack = [], sdkPath, cacheHit, cacheKey, expectedSdkPath, cachePaths, restoredKey, e, savePaths, e0, flavor, raw, cacheEnabled, os, architecture, channel, version, url, toolName, toolCacheDir, useActionsCache, t2, t3, t4, cachePaths0, restoredKey0, exception, archivePath, extractedFolder, savePaths0, pubCache, versionFilePath, actionPath, t1, sdk, $async$exception, $async$exception1, $async$temp1;
+        $async$returnValue, $async$handler = 2, $async$errorStack = [], sdkPath, cacheHit, cacheKey, expectedSdkPath, cachePaths, restoredKey, e, savePaths, e0, flavor, raw, cacheEnabled, os, architecture, channel, version, url, toolName, toolCacheDir, useActionsCache, t2, t3, t4, cachePaths0, restoredKey0, exception, archivePath, extractedFolder, githubRef, savePaths0, pubCache, versionFilePath, actionPath, t1, sdk, $async$exception, $async$exception1, $async$temp1;
       var $async$_impl = A._wrapJsFunctionForAsync(function($async$errorCode, $async$result) {
         if ($async$errorCode === 1) {
           $async$errorStack.push($async$result);
@@ -5728,36 +5728,50 @@
               break;
             case 38:
               // then
-              $async$handler = 41;
+              githubRef = A.Process_env(A._asJSObject(t1.process), "GITHUB_REF");
+              $async$goto = A.isDefaultBranch(A._readDefaultBranch(), githubRef) ? 40 : 42;
+              break;
+            case 40:
+              // then
+              $async$handler = 44;
               t2 = sdkPath;
               t3 = type$.MappedListIterable_String_String;
               savePaths0 = A.List_List$_of(new A.MappedListIterable(A._setArrayType([t2, t2 + ".complete"], type$.JSArray_String), type$.String_Function_String._as(new A._impl_closure0()), t3), t3._eval$1("ListIterable.E"));
               savePaths = savePaths0;
-              $async$goto = 44;
+              $async$goto = 47;
               return A._asyncAwait(A.promiseToFuture(A._asJSObject(A._asJSObject(t1.cache).saveCache(savePaths, cacheKey)), type$.double), $async$_impl);
-            case 44:
+            case 47:
               // returning from await.
               A._asJSObject(t1.core).info("Saved Dart SDK to GitHub Actions cache (" + cacheKey + ").");
               $async$handler = 2;
               // goto after finally
-              $async$goto = 43;
+              $async$goto = 46;
               break;
-            case 41:
+            case 44:
               // catch
-              $async$handler = 40;
+              $async$handler = 43;
               $async$exception1 = $async$errorStack.pop();
               e0 = A.unwrapException($async$exception1);
               A._asJSObject(t1.core).warning("Failed to save Dart SDK to GitHub Actions cache: " + A.S(e0));
               // goto after finally
-              $async$goto = 43;
+              $async$goto = 46;
               break;
-            case 40:
+            case 43:
               // uncaught
               // goto rethrow
               $async$goto = 2;
               break;
-            case 43:
+            case 46:
               // after finally
+              // goto join
+              $async$goto = 41;
+              break;
+            case 42:
+              // else
+              t2 = A._asJSObject(t1.core);
+              t2.info("Skipping GitHub Actions cache save on non-default ref " + (githubRef == null ? "(unknown)" : githubRef) + ".");
+            case 41:
+              // join
             case 39:
               // join
             case 34:
@@ -5772,9 +5786,9 @@
               A._asJSObject(t1.core).addPath(A.join(sdkPath, "bin"));
               A._asJSObject(t1.core).exportVariable("PUB_CACHE", pubCache);
               A._asJSObject(t1.core).addPath(A.join(pubCache, "bin"));
-              $async$goto = 45;
+              $async$goto = 48;
               return A._asyncAwait(A.createPubOIDCToken(), $async$_impl);
-            case 45:
+            case 48:
               // returning from await.
               t2 = A._asJSObject(t1.core);
               versionFilePath = A.join(sdkPath, "version");
@@ -5784,9 +5798,9 @@
                 actionPath = A._asStringQ(t1.actionRepoRoot);
                 A.printString("::add-matcher::" + A.join(actionPath == null ? "." : actionPath, "dart-analyzer.json"));
               }
-              $async$goto = 46;
+              $async$goto = 49;
               return A._asyncAwait(A.promiseToFuture(A._asJSObject(A._asJSObject(t1.exec).exec("dart", A._setArrayType(["--version"], type$.JSArray_String))), type$.nullable_Object), $async$_impl);
-            case 46:
+            case 49:
               // returning from await.
             case 1:
               // return
@@ -5797,6 +5811,19 @@
           }
       });
       return A._asyncStartSync($async$_impl, $async$completer);
+    },
+    _readDefaultBranch() {
+      var exception,
+        t1 = init.G,
+        eventPath = A.Process_env(A._asJSObject(t1.process), "GITHUB_EVENT_PATH");
+      if (eventPath == null || eventPath.length === 0 || !A._asBool(A._asJSObject(t1.fs).existsSync(eventPath)))
+        return null;
+      try {
+        t1 = A.extractDefaultBranch(A._asString(A._asJSObject(t1.fs).readFileSync(eventPath, "utf8")));
+        return t1;
+      } catch (exception) {
+        return null;
+      }
     },
     getPlatform() {
       var t1,
@@ -6013,17 +6040,39 @@
       var t1,
         _0_0 = B.JSString_methods.trim$0(input).toLowerCase();
       $label0$0: {
-        if ("" === _0_0 || "false" === _0_0) {
-          t1 = false;
+        if ("" === _0_0 || "true" === _0_0) {
+          t1 = true;
           break $label0$0;
         }
-        if ("true" === _0_0) {
-          t1 = true;
+        if ("false" === _0_0) {
+          t1 = false;
           break $label0$0;
         }
         t1 = A.throwExpression(A.FormatException$("Unrecognized cache value '" + input + "'. Expected 'true' or 'false'.", null, null));
       }
       return t1;
+    },
+    extractDefaultBranch(eventJson) {
+      var decoded, repo, branch, t1, exception;
+      try {
+        decoded = B.C_JsonCodec.decode$2$reviver(eventJson, null);
+        t1 = type$.Map_of_String_and_nullable_Object;
+        if (t1._is(decoded)) {
+          repo = decoded.$index(0, "repository");
+          if (t1._is(repo)) {
+            branch = repo.$index(0, "default_branch");
+            if (typeof branch == "string" && branch.length !== 0)
+              return branch;
+          }
+        }
+      } catch (exception) {
+      }
+      return null;
+    },
+    isDefaultBranch(defaultBranch, githubRef) {
+      if (githubRef == null || defaultBranch == null || defaultBranch.length === 0)
+        return false;
+      return githubRef === "refs/heads/" + defaultBranch;
     }
   },
   B = {};
@@ -9687,6 +9736,7 @@
       List_dynamic: findType("List<@>"),
       List_int: findType("List<int>"),
       Map_dynamic_dynamic: findType("Map<@,@>"),
+      Map_of_String_and_nullable_Object: findType("Map<String,Object?>"),
       MappedListIterable_String_Object: findType("MappedListIterable<String,Object>"),
       MappedListIterable_String_String: findType("MappedListIterable<String,String>"),
       MappedListIterable_String_dynamic: findType("MappedListIterable<String,@>"),

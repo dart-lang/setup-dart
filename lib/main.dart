@@ -190,16 +190,29 @@ Future<void> _impl(List<String> args) async {
           .toDart;
 
       if (useActionsCache && cacheKey != null) {
-        try {
-          final savePaths =
-              sdkCachePaths(sdkPath).map((p) => p.toJS).toList().toJS;
-          await cache.saveCache(savePaths, cacheKey).toDart;
-          core.info('Saved Dart SDK to GitHub Actions cache ($cacheKey).');
-        } catch (e) {
-          // Non-fatal: concurrent matrix jobs racing on the same key hit
-          // ReserveCacheError, and fork PRs have read-only cache tokens.
-          core.warning(
-            'Failed to save Dart SDK to GitHub Actions cache: $e',
+        final githubRef = process.env('GITHUB_REF');
+        final defaultBranch = _readDefaultBranch();
+        if (isDefaultBranch(
+          githubRef: githubRef,
+          defaultBranch: defaultBranch,
+        )) {
+          try {
+            final savePaths =
+                sdkCachePaths(sdkPath).map((p) => p.toJS).toList().toJS;
+            await cache.saveCache(savePaths, cacheKey).toDart;
+            core.info('Saved Dart SDK to GitHub Actions cache ($cacheKey).');
+          } catch (e) {
+            // Non-fatal: concurrent matrix jobs racing on the same key hit
+            // ReserveCacheError, and restricted tokens hit
+            // CacheWriteDeniedError.
+            core.warning(
+              'Failed to save Dart SDK to GitHub Actions cache: $e',
+            );
+          }
+        } else {
+          core.info(
+            'Skipping GitHub Actions cache save on non-default ref '
+            '${githubRef ?? '(unknown)'}.',
           );
         }
       }
@@ -238,6 +251,18 @@ Future<void> _impl(List<String> args) async {
 String getVersionFromSdk(String sdkPath) {
   final versionFilePath = path.join(sdkPath, 'version');
   return fs.readFileSync(versionFilePath, 'utf8').trim();
+}
+
+String? _readDefaultBranch() {
+  final eventPath = process.env('GITHUB_EVENT_PATH');
+  if (eventPath == null || eventPath.isEmpty || !fs.existsSync(eventPath)) {
+    return null;
+  }
+  try {
+    return extractDefaultBranch(fs.readFileSync(eventPath, 'utf8'));
+  } catch (_) {
+    return null;
+  }
 }
 
 /// Returns 'x64', 'ia32', 'arm', or 'arm64'.

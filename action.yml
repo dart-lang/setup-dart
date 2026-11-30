@@ -24,9 +24,10 @@ inputs:
   cache:
     description: >-
       Whether to cache the downloaded Dart SDK using the GitHub Actions cache
-      (opt-in; disabled for 'raw' builds).
+      (restores on all runs, saves only on the repository's default branch;
+      disabled for 'raw' builds). Set to 'false' to disable.
     required: false
-    default: "false"
+    default: "true"
 outputs:
   dart-version:
     description: 'The installed Dart version.'

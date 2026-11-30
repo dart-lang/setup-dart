@@ -65,7 +65,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: ./.github/actions/test-composite
 
-  # Test opt-in SDK caching via GitHub Actions cache.
+  # Test SDK caching via GitHub Actions cache (default-on and opt-out).
   test_cache:
     runs-on: ${{ matrix.os }}
     strategy:
@@ -78,15 +78,29 @@ jobs:
         uses: ./
         with:
           sdk: stable
-          cache: true
       - name: Verify outputs and dart executable
         shell: bash
+        env:
+          DART_VERSION: ${{ steps.setup.outputs.dart-version }}
+          CACHE_HIT: ${{ steps.setup.outputs.cache-hit }}
         run: |
-          echo "dart-version=${{ steps.setup.outputs.dart-version }}"
-          echo "cache-hit=${{ steps.setup.outputs.cache-hit }}"
-          test -n "${{ steps.setup.outputs.dart-version }}"
-          test "${{ steps.setup.outputs.cache-hit }}" = "true" -o "${{ steps.setup.outputs.cache-hit }}" = "false"
+          echo "dart-version=$DART_VERSION"
+          echo "cache-hit=$CACHE_HIT"
+          test -n "$DART_VERSION"
+          test "$CACHE_HIT" = "true" -o "$CACHE_HIT" = "false"
           dart --version
+      - id: setup_no_cache
+        uses: ./
+        with:
+          sdk: stable
+          cache: false
+      - name: Verify cache opt-out
+        shell: bash
+        env:
+          CACHE_HIT: ${{ steps.setup_no_cache.outputs.cache-hit }}
+        run: |
+          echo "cache-hit=$CACHE_HIT"
+          test "$CACHE_HIT" = "false"
 
   # Test the architecture input parameter.
   test_arch:
