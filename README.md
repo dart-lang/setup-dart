@@ -60,11 +60,24 @@ The action takes the following inputs:
       [Dart system requirements](https://dart.dev/get-dart#system-requirements)
       for valid combinations.
 
+  * `cache`: Whether to cache the downloaded Dart SDK in the GitHub Actions
+    cache.
+    * Defaults to `false` (opt-in) and is automatically skipped for `raw`
+      builds.
+    * Each cached Dart SDK is ~230–260 MB compressed against GitHub's 10 GB
+      per-repository cache limit. On fast GitHub-hosted runners, fresh GCS
+      downloads typically take 6–14s, so enabling `cache: true` is most useful
+      for reducing reliance on external GCS downloads or speeding up
+      bandwidth-constrained runners, while weighing cache quota usage against
+      your dependency/build caches.
+
 ## Outputs
 
-The action produces the following output:
+The action produces the following outputs:
 
   * `dart-version`: The version of the Dart SDK that was installed.
+  * `cache-hit`: Whether the Dart SDK was restored from the GitHub Actions
+    cache (`'true'` or `'false'`).
 
 ## Matrix testing example
 

@@ -65,6 +65,29 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: ./.github/actions/test-composite
 
+  # Test opt-in SDK caching via GitHub Actions cache.
+  test_cache:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+      fail-fast: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - id: setup
+        uses: ./
+        with:
+          sdk: stable
+          cache: true
+      - name: Verify outputs and dart executable
+        shell: bash
+        run: |
+          echo "dart-version=${{ steps.setup.outputs.dart-version }}"
+          echo "cache-hit=${{ steps.setup.outputs.cache-hit }}"
+          test -n "${{ steps.setup.outputs.dart-version }}"
+          test "${{ steps.setup.outputs.cache-hit }}" = "true" -o "${{ steps.setup.outputs.cache-hit }}" = "false"
+          dart --version
+
   # Test the architecture input parameter.
   test_arch:
     strategy:
