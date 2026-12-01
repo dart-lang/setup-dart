@@ -21,9 +21,20 @@ inputs:
     description: "Register a problem matcher for dart analyze. Set to 'false' to disable."
     required: false
     default: "true"
+  cache:
+    description: >-
+      Whether to cache the downloaded Dart SDK using the GitHub Actions cache
+      (restores on all runs, saves only on the repository's default branch;
+      disabled for 'raw' builds). Set to 'false' to disable.
+    required: false
+    default: "true"
 outputs:
   dart-version:
     description: 'The installed Dart version.'
+  cache-hit:
+    description: >-
+      Whether the Dart SDK was restored from the GitHub Actions cache
+      ('true' or 'false').
 runs:
   using: "node24"
   main: "dist/index.mjs"

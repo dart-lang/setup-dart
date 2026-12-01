@@ -8,6 +8,7 @@ import 'dart:js_interop';
 import 'package:path/path.dart' as path;
 import 'package:pub_semver/pub_semver.dart';
 
+import 'node/actions/cache.dart';
 import 'node/actions/core.dart';
 import 'node/actions/exec.dart';
 import 'node/actions/http_client.dart';
@@ -15,6 +16,7 @@ import 'node/actions/tool_cache.dart';
 import 'node/fs.dart';
 import 'node/os.dart';
 import 'node/process.dart';
+import 'src/cache_utils.dart';
 
 /// The path of the directory where setup-dart is checked out
 @JS('actionRepoRoot')
@@ -51,6 +53,9 @@ Future<void> _impl(List<String> args) async {
     return;
   }
   final raw = flavor == 'raw';
+
+  // cache
+  final cacheEnabled = parseCacheInput(core.getInput('cache'));
 
   // os
   final os = getPlatform();
@@ -105,26 +110,113 @@ Future<void> _impl(List<String> args) async {
   // disables caching.
   final toolName = raw ? 'dart_raw' : 'dart';
   var sdkPath = !raw ? toolCache.find(toolName, version, architecture) : '';
+  var cacheHit = false;
   if (sdkPath.isNotEmpty) {
     core.info('Using cached sdk from $sdkPath.');
   } else {
-    core.info('$url ...');
+    final toolCacheDir = process.env('RUNNER_TOOL_CACHE');
+    var useActionsCache = false;
+    String? cacheKey;
+    if (cacheEnabled) {
+      if (raw) {
+        core.info('Skipping GitHub Actions cache for raw SDK builds.');
+      } else if (!cache.isFeatureAvailable()) {
+        core.info(
+          'GitHub Actions cache service is not available; skipping cache.',
+        );
+      } else if (toolCacheDir == null || toolCacheDir.isEmpty) {
+        core.warning(
+          'RUNNER_TOOL_CACHE is not set; skipping GitHub Actions cache.',
+        );
+      } else {
+        useActionsCache = true;
+        cacheKey = sdkCacheKey(
+          channel: channel,
+          flavor: flavor,
+          version: version,
+          os: os,
+          architecture: architecture,
+        );
+        final expectedSdkPath = expectedToolCachePath(
+          toolCacheDir: toolCacheDir,
+          toolName: toolName,
+          version: version,
+          architecture: architecture,
+          os: os,
+        );
+        final cachePaths =
+            sdkCachePaths(expectedSdkPath).map((p) => p.toJS).toList().toJS;
+        try {
+          final restoredKey =
+              (await cache.restoreCache(cachePaths, cacheKey).toDart)?.toDart;
+          if (restoredKey == cacheKey &&
+              fs.existsSync(path.join(expectedSdkPath, 'version'))) {
+            sdkPath = expectedSdkPath;
+            cacheHit = true;
+            core.info(
+              'Restored Dart SDK from GitHub Actions cache ($cacheKey).',
+            );
+          } else if (restoredKey != null && restoredKey != cacheKey) {
+            core.info(
+              'Ignoring non-exact cache match "$restoredKey" for key '
+              '"$cacheKey".',
+            );
+          }
+        } catch (e) {
+          core.warning(
+            'Failed to restore Dart SDK from GitHub Actions cache: $e',
+          );
+        }
+      }
+    }
 
-    final archivePath = path.join(
-      // `RUNNER_TEMP` variable is guaranteed to be present.
-      // https://docs.github.com/en/actions/learn-github-actions/variables#default-environment-variables
-      process.env('RUNNER_TEMP')!,
-      path.url.basename(url),
-    );
-    await toolCache.downloadTool(url, archivePath).toDart;
-    var extractedFolder =
-        (await toolCache.extractZip(archivePath).toDart).toDart;
-    extractedFolder = path.join(extractedFolder, 'dart-sdk');
+    if (sdkPath.isEmpty) {
+      core.info('$url ...');
 
-    sdkPath = (await toolCache
-            .cacheDir(extractedFolder, toolName, version, architecture)
-            .toDart)
-        .toDart;
+      final archivePath = path.join(
+        // `RUNNER_TEMP` variable is guaranteed to be present.
+        // https://docs.github.com/en/actions/learn-github-actions/variables#default-environment-variables
+        process.env('RUNNER_TEMP')!,
+        path.url.basename(url),
+      );
+      await toolCache.downloadTool(url, archivePath).toDart;
+      var extractedFolder =
+          (await toolCache.extractZip(archivePath).toDart).toDart;
+      extractedFolder = path.join(extractedFolder, 'dart-sdk');
+
+      sdkPath = (await toolCache
+              .cacheDir(extractedFolder, toolName, version, architecture)
+              .toDart)
+          .toDart;
+
+      if (useActionsCache && cacheKey != null) {
+        final githubRef = process.env('GITHUB_REF');
+        final defaultBranch = _readDefaultBranch();
+        if (isDefaultBranch(
+          githubRef: githubRef,
+          defaultBranch: defaultBranch,
+        )) {
+          try {
+            final savePaths =
+                sdkCachePaths(sdkPath).map((p) => p.toJS).toList().toJS;
+            await cache.saveCache(savePaths, cacheKey).toDart;
+            core.info('Saved Dart SDK to GitHub Actions cache ($cacheKey).');
+          } catch (e) {
+            // Non-fatal: concurrent matrix jobs racing on the same key hit
+            // ReserveCacheError, and restricted tokens hit
+            // CacheWriteDeniedError.
+            core.warning(
+              'Failed to save Dart SDK to GitHub Actions cache: $e',
+            );
+          }
+        } else {
+          core.info(
+            'Skipping GitHub Actions cache save on non-default ref '
+            '${githubRef ?? '(unknown)'}.',
+          );
+        }
+      }
+    }
   }
 
   final pubCache = path.join(
@@ -140,6 +232,7 @@ Future<void> _impl(List<String> args) async {
 
   // Configure the outputs.
   core.setOutput('dart-version', getVersionFromSdk(sdkPath));
+  core.setOutput('cache-hit', cacheHit.toString());
 
   // Register problem matcher.
   final problemMatcher = core.getInput('problem-matcher');
@@ -158,6 +251,18 @@ Future<void> _impl(List<String> args) async {
 String getVersionFromSdk(String sdkPath) {
   final versionFilePath = path.join(sdkPath, 'version');
   return fs.readFileSync(versionFilePath, 'utf8').trim();
+}
+
+String? _readDefaultBranch() {
+  final eventPath = process.env('GITHUB_EVENT_PATH');
+  if (eventPath == null || eventPath.isEmpty || !fs.existsSync(eventPath)) {
+    return null;
+  }
+  try {
+    return extractDefaultBranch(fs.readFileSync(eventPath, 'utf8'));
+  } catch (_) {
+    return null;
+  }
 }
 
 /// Returns 'x64', 'ia32', 'arm', or 'arm64'.
