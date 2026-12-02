@@ -1,6 +1,31 @@
-## v1.8.0-wip
+## v1.8.3-wip
+
+* Support the `{package}` placeholder in `publish.yml`'s `working-directory` input, expanding `<package>` from `<package>-v<version>` release tags.
+
+## v1.8.2
+
+* Update `publish.yml` to a three-job workflow (`validate`, `package`, `publish`) supporting hermetic package archiving (`--to-archive` / `--from-archive`).
+* Add `sdk` input to `publish.yml` to support publishing packages that require a non-stable Dart SDK (e.g., `beta` or `dev`).
+* Fix registering the `dart analyze` problem matcher when setup-dart runs as a step of a composite action ([#198][]).
+* Bump `undici` to `6.29.0` and `@vercel/ncc` to `0.45.0`.
+
+[#198]: https://github.com/dart-lang/setup-dart/issues/198
+
+## v1.8.1
+
+* Update workflows to pin `actions/checkout` to a commit SHA.
+* Harden workflow permissions to `contents: read`.
+* Update `publish.yml` reusable workflow to reference `setup-dart@v1.8.0` and latest `setup-flutter`.
+* Bump `undici` to `6.28.0` and `@vercel/ncc` to `0.44.1`.
+
+## v1.8.0
 
 * Add a problem matcher for `dart analyze` to automatically create inline annotations on GitHub pull requests.
+* Update `publish.yml` reusable workflow to reference `setup-dart@v1.7.2` (running on Node 24) ([#188][]).
+* Update GitHub Action dependencies (`actions/checkout` v7).
+* Bump `undici` to `6.27.0` and update npm dependencies.
+
+[#188]: https://github.com/dart-lang/setup-dart/issues/188
 
 ## v1.7.2
 

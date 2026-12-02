@@ -1,7 +1,8 @@
 # Tests for general `setup-dart` configurations.
 
 name: Dart
-permissions: read-all
+permissions:
+  contents: read
 
 on:
   push:
@@ -25,7 +26,7 @@ jobs:
         sdk: [2.14.4, stable, beta, dev]
       fail-fast: false
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: ./
         with:
           sdk: ${{ matrix.sdk }}
@@ -47,7 +48,7 @@ jobs:
         flavor: [raw]
       fail-fast: false
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: ./
         with:
           sdk: ${{ matrix.sdk }}
@@ -56,6 +57,13 @@ jobs:
         run: |
           echo "main() { print('hello world'); }" > hello.dart
           dart hello.dart
+
+  # Test running setup-dart as a step of a local composite action.
+  test_composite:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: ./.github/actions/test-composite
 
   # Test the architecture input parameter.
   test_arch:
@@ -84,7 +92,7 @@ jobs:
 
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: ./
         with:
           architecture: ${{ matrix.arch }}
@@ -103,7 +111,7 @@ jobs:
         sdk: [2.12.0-29.10.beta]
       fail-fast: false
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: ./
         with:
           sdk: ${{ matrix.sdk }}
@@ -122,7 +130,7 @@ jobs:
         sdk: [2.19, 3.0, 3.1]
       fail-fast: false
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: ./
         with:
           sdk: ${{ matrix.sdk }}
@@ -132,3 +140,33 @@ jobs:
           echo "main() { print('hello world'); }" > hello.dart
           dart hello.dart
       - run: dart --version
+
+  # Test the reusable publish.yml workflow (with default Flutter and pure Dart).
+  test_publish_flutter:
+    permissions:
+      id-token: write
+    uses: ./.github/workflows/publish.yml
+    with:
+      working-directory: example
+      test-run: true
+
+  test_publish_dart:
+    needs: [test_publish_flutter]
+    permissions:
+      id-token: write
+    uses: ./.github/workflows/publish.yml
+    with:
+      working-directory: example
+      use-flutter: false
+      test-run: true
+
+  test_publish_dart_dev:
+    needs: [test_publish_dart]
+    permissions:
+      id-token: write
+    uses: ./.github/workflows/publish.yml
+    with:
+      working-directory: example
+      sdk: dev
+      use-flutter: false
+      test-run: true
