@@ -1,6 +1,9 @@
 ## v1.8.3-wip
 
+* Add the `dart install` bin directory to `PATH` ([#181][]).
 * Support the `{package}` placeholder in `publish.yml`'s `working-directory` input, expanding `<package>` from `<package>-v<version>` release tags.
+
+[#181]: https://github.com/dart-lang/setup-dart/issues/181
 
 ## v1.8.2
 
