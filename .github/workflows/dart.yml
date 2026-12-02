@@ -33,6 +33,18 @@ jobs:
 
       - name: Print DART_HOME
         run: echo "Dart SDK installed in $DART_HOME"
+      - name: Verify dart install bin directory is on PATH
+        run: >
+          node -e "const p=require('path'), e=process.env;
+          const exp = process.platform==='win32'
+            ? p.join(e.LOCALAPPDATA,'Dart','install','bin')
+            : process.platform==='darwin'
+              ? p.join(e.HOME,'Library','Application Support','Dart','install','bin')
+              : p.join(e.XDG_STATE_HOME||p.join(e.HOME,'.local','state'),'Dart','install','bin');
+          if (!e.PATH.split(p.delimiter).includes(exp)) {
+            console.error('Missing on PATH:', exp, 'PATH:', e.PATH);
+            process.exit(1);
+          }"
       - run: dart pub get
       - run: dart run bin/main.dart
       - run: dart analyze
