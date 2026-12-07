@@ -4,10 +4,11 @@ description: The setup-dart GitHub Action - download and setup the Dart SDK.
 publish_to: none
 
 environment:
-  sdk: ^3.3.0
+  sdk: ^3.8.0
 
 dependencies:
-  path: ^1.8.0
+  dart_data_home: ^0.1.2
+  path: ^1.9.0
   pub_semver: ^2.1.0
 
 dev_dependencies:

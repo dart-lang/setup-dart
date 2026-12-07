@@ -1049,7 +1049,7 @@
         case 4:
           return closure.call$4(arg1, arg2, arg3, arg4);
       }
-      throw A.wrapException(new A._Exception("Unsupported number of arguments for wrapped closure"));
+      throw A.wrapException(A.Exception_Exception("Unsupported number of arguments for wrapped closure"));
     },
     convertDartClosureToJS(closure, arity) {
       var $function = closure.$identity;
@@ -3933,6 +3933,9 @@
     ConcurrentModificationError$(modifiedObject) {
       return new A.ConcurrentModificationError(modifiedObject);
     },
+    Exception_Exception(message) {
+      return new A._Exception(message);
+    },
     FormatException$(message, source, offset) {
       return new A.FormatException(message, source, offset);
     },
@@ -5248,6 +5251,28 @@
     IterableEquality: function IterableEquality(t0) {
       this.$ti = t0;
     },
+    getDartDataHomeNode(packageName, nodeProcess) {
+      var t1, context,
+        env = A._asJSObject(nodeProcess.env),
+        platformJS = A._asString(nodeProcess.platform);
+      $label0$0: {
+        if ("win32" === platformJS) {
+          t1 = "windows";
+          break $label0$0;
+        }
+        if ("darwin" === platformJS) {
+          t1 = "macos";
+          break $label0$0;
+        }
+        t1 = "linux";
+        break $label0$0;
+      }
+      context = t1 === "windows" ? $.$get$windows() : $.$get$posix();
+      return context.join$2(0, A.getDartDataHomeInternal(new A.getDartDataHomeNode_getEnv(env), t1, context), packageName);
+    },
+    getDartDataHomeNode_getEnv: function getDartDataHomeNode_getEnv(t0) {
+      this.env = t0;
+    },
     Context_Context(style) {
       return new A.Context(style);
     },
@@ -5506,7 +5531,7 @@
     _impl(args) {
       var $async$goto = 0,
         $async$completer = A._makeAsyncAwaitCompleter(type$.void),
-        $async$returnValue, $async$handler = 2, $async$errorStack = [], sdkPath, cacheHit, cacheKey, expectedSdkPath, cachePaths, restoredKey, e, savePaths, lookupOnly, existingKey, cacheId, e0, flavor, raw, cacheEnabled, os, architecture, channel, version, url, toolName, toolCacheDir, useActionsCache, t2, t3, t4, cachePaths0, restoredKey0, exception, archivePath, extractedFolder, githubRef, t5, savePaths0, existingKey0, pubCache, versionFilePath, actionPath, t1, sdk, $async$exception, $async$exception1, $async$temp1;
+        $async$returnValue, $async$handler = 2, $async$errorStack = [], sdkPath, cacheHit, cacheKey, expectedSdkPath, cachePaths, restoredKey, e, savePaths, lookupOnly, existingKey, cacheId, e0, flavor, raw, cacheEnabled, os, architecture, channel, version, url, toolName, toolCacheDir, useActionsCache, t2, t3, t4, cachePaths0, restoredKey0, exception, archivePath, extractedFolder, githubRef, t5, savePaths0, existingKey0, pubCache, pathContext, dartInstallBin, versionFilePath, actionPath, t1, sdk, $async$exception, $async$exception1, $async$temp1;
       var $async$_impl = A._wrapJsFunctionForAsync(function($async$errorCode, $async$result) {
         if ($async$errorCode === 1) {
           $async$errorStack.push($async$result);
@@ -5804,13 +5829,17 @@
             case 15:
               // join
               t2 = A._asJSObject(t1.process);
-              t2 = A.Process_env(t2, os === "windows" ? "USERPROFILE" : "HOME");
+              t3 = os === "windows";
+              t2 = A.Process_env(t2, t3 ? "USERPROFILE" : "HOME");
               t2.toString;
               pubCache = A.join(t2, ".pub-cache");
               A._asJSObject(t1.core).exportVariable("DART_HOME", sdkPath);
               A._asJSObject(t1.core).addPath(A.join(sdkPath, "bin"));
               A._asJSObject(t1.core).exportVariable("PUB_CACHE", pubCache);
               A._asJSObject(t1.core).addPath(A.join(pubCache, "bin"));
+              pathContext = t3 ? $.$get$windows() : $.$get$posix();
+              dartInstallBin = pathContext.join$2(0, A.getDartDataHomeNode("install", A._asJSObject(t1.process)), "bin");
+              A._asJSObject(t1.core).addPath(dartInstallBin);
               $async$goto = 52;
               return A._asyncAwait(A.createPubOIDCToken(), $async$_impl);
             case 52:
@@ -6014,6 +6043,31 @@
     },
     throwLateFieldADI(fieldName) {
       throw A.initializeExceptionWrapper(A.LateError$fieldADI(fieldName), new Error());
+    },
+    getDartDataHomeInternal(getEnv, os, pathContext) {
+      var localAppData, $home, xdgState, _s4_ = "Dart",
+        overridden = getEnv.call$1("DART_DATA_HOME");
+      if (overridden != null)
+        return overridden;
+      if (os === "windows") {
+        localAppData = getEnv.call$1("LOCALAPPDATA");
+        if (localAppData == null || localAppData.length === 0)
+          throw A.wrapException(A.Exception_Exception("LOCALAPPDATA environment variable not set"));
+        return pathContext.join$2(0, localAppData, _s4_);
+      } else if (os === "macos") {
+        $home = getEnv.call$1("HOME");
+        if ($home == null || $home.length === 0)
+          throw A.wrapException(A.Exception_Exception("HOME environment variable not set"));
+        return pathContext.join$4(0, $home, "Library", "Application Support", _s4_);
+      } else {
+        xdgState = getEnv.call$1("XDG_STATE_HOME");
+        if (xdgState != null && xdgState.length !== 0)
+          return pathContext.join$2(0, xdgState, _s4_);
+        $home = getEnv.call$1("HOME");
+        if ($home == null || $home.length === 0)
+          throw A.wrapException(A.Exception_Exception("Neither XDG_STATE_HOME nor HOME environment variable set"));
+        return pathContext.join$4(0, $home, ".local", "state", _s4_);
+      }
     },
     join(part1, part2) {
       var _null = null;
@@ -9220,6 +9274,19 @@
       return hash + (hash << 15 >>> 0) & 2147483647;
     }
   };
+  A.getDartDataHomeNode_getEnv.prototype = {
+    call$1(key) {
+      var t1 = this.env;
+      if (key in t1) {
+        t1 = A._asStringQ(t1[key]);
+        if (t1 == null)
+          t1 = null;
+      } else
+        t1 = null;
+      return t1;
+    },
+    $signature: 17
+  };
   A.Context.prototype = {
     join$16(_, part1, part2, part3, part4, part5, part6, part7, part8, part9, part10, part11, part12, part13, part14, part15, part16) {
       var parts = A._setArrayType([part1, part2, part3, part4, part5, part6, part7, part8, part9, part10, part11, part12, part13, part14, part15, part16], type$.JSArray_nullable_String);
@@ -9229,6 +9296,10 @@
     join$4(_, part1, part2, part3, part4) {
       var _null = null;
       return this.join$16(0, part1, part2, part3, part4, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null);
+    },
+    join$2(_, part1, part2) {
+      var _null = null;
+      return this.join$16(0, part1, part2, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null);
     },
     joinAll$1(parts) {
       var t1, t2, t3, needsSeparator, isAbsoluteAndNotRootRelative, t4, t5, parsed, path, t6;
@@ -9268,14 +9339,14 @@
     call$1(part) {
       return A._asString(part) !== "";
     },
-    $signature: 17
+    $signature: 18
   };
   A._validateArgList_closure.prototype = {
     call$1(arg) {
       A._asStringQ(arg);
       return arg == null ? "null" : '"' + arg + '"';
     },
-    $signature: 18
+    $signature: 19
   };
   A.InternalStyle.prototype = {
     getRoot$1(path) {
@@ -9612,7 +9683,7 @@
       t1 = A.Primitives_parseInt(part, null);
       return t1 == null ? part : t1;
     },
-    $signature: 19
+    $signature: 20
   };
   A._impl_closure.prototype = {
     call$1(p) {
@@ -9644,13 +9715,13 @@
     var _static_2 = hunkHelpers._static_2,
       _static_1 = hunkHelpers._static_1,
       _static_0 = hunkHelpers._static_0;
-    _static_2(J, "_interceptors_JSArray__compareAny$closure", "JSArray__compareAny", 20);
+    _static_2(J, "_interceptors_JSArray__compareAny$closure", "JSArray__compareAny", 21);
     _static_1(A, "async__AsyncRun__scheduleImmediateJsOverride$closure", "_AsyncRun__scheduleImmediateJsOverride", 3);
     _static_1(A, "async__AsyncRun__scheduleImmediateWithSetImmediate$closure", "_AsyncRun__scheduleImmediateWithSetImmediate", 3);
     _static_1(A, "async__AsyncRun__scheduleImmediateWithTimer$closure", "_AsyncRun__scheduleImmediateWithTimer", 3);
     _static_0(A, "async___startMicrotaskLoop$closure", "_startMicrotaskLoop", 0);
     _static_1(A, "core_Uri_decodeComponent$closure", "Uri_decodeComponent", 1);
-    _static_1(A, "version_Version___parse_tearOff$closure", "Version___parse_tearOff", 21);
+    _static_1(A, "version_Version___parse_tearOff$closure", "Version___parse_tearOff", 22);
   })();
   (function inheritance() {
     var _mixin = hunkHelpers.mixin,
@@ -9670,7 +9741,7 @@
     _inherit(A._CastListBase, A.__CastListBase__CastIterableBase_ListMixin);
     _inherit(A.CastList, A._CastListBase);
     _inheritMany(A.MapBase, [A.CastMap, A.JsLinkedHashMap, A._HashMap, A._JsonMap]);
-    _inheritMany(A.Closure, [A.Closure2Args, A.Closure0Args, A.TearOffClosure, A.initHooks_closure, A.initHooks_closure1, A._AsyncRun__initializeScheduleImmediate_internalCallback, A._AsyncRun__initializeScheduleImmediate_closure, A._awaitOnObject_closure, A._Future__propagateToListeners_handleWhenCompleteCallback_closure, A.jsify__convert, A.promiseToFuture_closure, A.promiseToFuture_closure0, A.Context_joinAll_closure, A._validateArgList_closure, A.Version__splitParts_closure, A._impl_closure, A._impl_closure0, A.findLatestSdkForRelease_closure]);
+    _inheritMany(A.Closure, [A.Closure2Args, A.Closure0Args, A.TearOffClosure, A.initHooks_closure, A.initHooks_closure1, A._AsyncRun__initializeScheduleImmediate_internalCallback, A._AsyncRun__initializeScheduleImmediate_closure, A._awaitOnObject_closure, A._Future__propagateToListeners_handleWhenCompleteCallback_closure, A.jsify__convert, A.promiseToFuture_closure, A.promiseToFuture_closure0, A.getDartDataHomeNode_getEnv, A.Context_joinAll_closure, A._validateArgList_closure, A.Version__splitParts_closure, A._impl_closure, A._impl_closure0, A.findLatestSdkForRelease_closure]);
     _inheritMany(A.Closure2Args, [A.CastMap_forEach_closure, A.initHooks_closure0, A._awaitOnObject_closure0, A._wrapJsFunctionForAsync_closure, A._Future__propagateToListeners_handleWhenCompleteCallback_closure0, A.MapBase_mapToString_closure, A.Uri_parseIPv6Address_error]);
     _inheritMany(A.Error, [A.LateError, A.TypeError, A.JsNoSuchMethodError, A.UnknownJsTypeError, A.RuntimeError, A._Error, A.AssertionError, A.ArgumentError, A.UnsupportedError, A.UnimplementedError, A.StateError, A.ConcurrentModificationError]);
     _inherit(A.UnmodifiableListBase, A.ListBase);
@@ -9712,7 +9783,7 @@
     typeUniverse: {eC: new Map(), tR: {}, eT: {}, tPV: {}, sEA: []},
     mangledGlobalNames: {int: "int", double: "double", num: "num", String: "String", bool: "bool", Null: "Null", List: "List", Object: "Object", Map: "Map", JSObject: "JSObject"},
     mangledNames: {},
-    types: ["~()", "String(String)", "~(@)", "~(~())", "Null(@)", "Null()", "@()", "@(@)", "@(@,String)", "@(String)", "Null(~())", "Null(@,StackTrace)", "~(int,@)", "Null(Object,StackTrace)", "~(Object?,Object?)", "0&(String,int?)", "Object?(Object?)", "bool(String)", "String(String?)", "Object(String)", "int(@,@)", "Version(String)"],
+    types: ["~()", "String(String)", "~(@)", "~(~())", "Null(@)", "Null()", "@()", "@(@)", "@(@,String)", "@(String)", "Null(~())", "Null(@,StackTrace)", "~(int,@)", "Null(Object,StackTrace)", "~(Object?,Object?)", "0&(String,int?)", "Object?(Object?)", "String?(String)", "bool(String)", "String(String?)", "Object(String)", "int(@,@)", "Version(String)"],
     interceptorsByTag: null,
     leafTags: null,
     arrayRti: Symbol("$ti")
@@ -10040,6 +10111,8 @@
     _lazyFinal($, "_Utf8Decoder__decoder", "$get$_Utf8Decoder__decoder", () => new A._Utf8Decoder__decoder_closure().call$0());
     _lazyFinal($, "_Utf8Decoder__decoderNonfatal", "$get$_Utf8Decoder__decoderNonfatal", () => new A._Utf8Decoder__decoderNonfatal_closure().call$0());
     _lazyFinal($, "_Base64Decoder__inverseAlphabet", "$get$_Base64Decoder__inverseAlphabet", () => new Int8Array(A._ensureNativeList(A._setArrayType([-2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -1, -2, -2, -2, -2, -2, 62, -2, 62, -2, 63, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, -2, -2, -2, -1, -2, -2, -2, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, -2, -2, -2, -2, 63, -2, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, -2, -2, -2, -2, -2], type$.JSArray_int))));
+    _lazyFinal($, "posix", "$get$posix", () => A.Context_Context($.$get$Style_posix()));
+    _lazyFinal($, "windows", "$get$windows", () => A.Context_Context($.$get$Style_windows()));
     _lazyFinal($, "url", "$get$url", () => A.Context_Context($.$get$Style_url()));
     _lazyFinal($, "context", "$get$context", () => new A.Context($.$get$Style_platform()));
     _lazyFinal($, "Style_posix", "$get$Style_posix", () => new A.PosixStyle(A.RegExp_RegExp("/"), A.RegExp_RegExp("[^/]$"), A.RegExp_RegExp("^/")));
