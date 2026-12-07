@@ -1545,7 +1545,7 @@
     JsLinkedHashMap: function JsLinkedHashMap(t0) {
       var _ = this;
       _.__js_helper$_length = 0;
-      _._last = _._first = _.__js_helper$_rest = _._nums = _._strings = null;
+      _._last = _._first = _.__js_helper$_rest = _.__js_helper$_nums = _.__js_helper$_strings = null;
       _._modifications = 0;
       _.$ti = t0;
     },
@@ -1555,12 +1555,12 @@
       this._next = null;
     },
     LinkedHashMapKeysIterable: function LinkedHashMapKeysIterable(t0, t1) {
-      this._map = t0;
+      this.__js_helper$_map = t0;
       this.$ti = t1;
     },
     LinkedHashMapKeyIterator: function LinkedHashMapKeyIterator(t0, t1, t2, t3) {
       var _ = this;
-      _._map = t0;
+      _.__js_helper$_map = t0;
       _._modifications = t1;
       _._cell = t2;
       _.__js_helper$_current = null;
@@ -3639,16 +3639,16 @@
     _IdentityHashMap: function _IdentityHashMap(t0) {
       var _ = this;
       _._collection$_length = 0;
-      _._keys = _._collection$_rest = _._collection$_nums = _._collection$_strings = null;
+      _._keys = _._collection$_rest = _._nums = _._strings = null;
       _.$ti = t0;
     },
     _HashMapKeyIterable: function _HashMapKeyIterable(t0, t1) {
-      this._collection$_map = t0;
+      this._map = t0;
       this.$ti = t1;
     },
     _HashMapKeyIterator: function _HashMapKeyIterator(t0, t1, t2) {
       var _ = this;
-      _._collection$_map = t0;
+      _._map = t0;
       _._keys = t1;
       _._offset = 0;
       _._collection$_current = null;
@@ -5506,7 +5506,7 @@
     _impl(args) {
       var $async$goto = 0,
         $async$completer = A._makeAsyncAwaitCompleter(type$.void),
-        $async$returnValue, $async$handler = 2, $async$errorStack = [], sdkPath, cacheHit, cacheKey, expectedSdkPath, cachePaths, restoredKey, e, savePaths, e0, flavor, raw, cacheEnabled, os, architecture, channel, version, url, toolName, toolCacheDir, useActionsCache, t2, t3, t4, cachePaths0, restoredKey0, exception, archivePath, extractedFolder, githubRef, savePaths0, pubCache, versionFilePath, actionPath, t1, sdk, $async$exception, $async$exception1, $async$temp1;
+        $async$returnValue, $async$handler = 2, $async$errorStack = [], sdkPath, cacheHit, cacheKey, expectedSdkPath, cachePaths, restoredKey, e, savePaths, lookupOnly, existingKey, cacheId, e0, flavor, raw, cacheEnabled, os, architecture, channel, version, url, toolName, toolCacheDir, useActionsCache, t2, t3, t4, cachePaths0, restoredKey0, exception, archivePath, extractedFolder, githubRef, t5, savePaths0, existingKey0, pubCache, versionFilePath, actionPath, t1, sdk, $async$exception, $async$exception1, $async$temp1;
       var $async$_impl = A._wrapJsFunctionForAsync(function($async$errorCode, $async$result) {
         if ($async$errorCode === 1) {
           $async$errorStack.push($async$result);
@@ -5734,15 +5734,40 @@
             case 40:
               // then
               $async$handler = 44;
-              t2 = sdkPath;
-              t3 = type$.MappedListIterable_String_String;
-              savePaths0 = A.List_List$_of(new A.MappedListIterable(A._setArrayType([t2, t2 + ".complete"], type$.JSArray_String), type$.String_Function_String._as(new A._impl_closure0()), t3), t3._eval$1("ListIterable.E"));
+              t3 = sdkPath;
+              t4 = type$.JSArray_String;
+              t5 = type$.MappedListIterable_String_String;
+              savePaths0 = A.List_List$_of(new A.MappedListIterable(A._setArrayType([t3, t3 + ".complete"], t4), type$.String_Function_String._as(new A._impl_closure0()), t5), t5._eval$1("ListIterable.E"));
               savePaths = savePaths0;
+              lookupOnly = A._asJSObject(A.jsify(A.LinkedHashMap_LinkedHashMap$_literal(["lookupOnly", true], t2, type$.bool)));
               $async$goto = 47;
-              return A._asyncAwait(A.promiseToFuture(A._asJSObject(A._asJSObject(t1.cache).saveCache(savePaths, cacheKey)), type$.double), $async$_impl);
+              return A._asyncAwait(A.promiseToFuture(A._asJSObject(A._asJSObject(t1.cache).restoreCache(savePaths, cacheKey, A._setArrayType([], t4), lookupOnly)), type$.nullable_String), $async$_impl);
             case 47:
               // returning from await.
-              A._asJSObject(t1.core).info("Saved Dart SDK to GitHub Actions cache (" + cacheKey + ").");
+              existingKey0 = $async$result;
+              existingKey = existingKey0 == null ? null : existingKey0;
+              $async$goto = J.$eq$(existingKey, cacheKey) ? 48 : 50;
+              break;
+            case 48:
+              // then
+              A._asJSObject(t1.core).info("Dart SDK is already in the GitHub Actions cache (" + cacheKey + "); skipping save.");
+              // goto join
+              $async$goto = 49;
+              break;
+            case 50:
+              // else
+              $async$temp1 = A;
+              $async$goto = 51;
+              return A._asyncAwait(A.promiseToFuture(A._asJSObject(A._asJSObject(t1.cache).saveCache(savePaths, cacheKey)), type$.double), $async$_impl);
+            case 51:
+              // returning from await.
+              cacheId = $async$temp1._asInt($async$result);
+              if (J.$eq$(cacheId, -1))
+                A._asJSObject(t1.core).info("Dart SDK was not saved to the GitHub Actions cache (" + cacheKey + "); another job may already be saving it.");
+              else
+                A._asJSObject(t1.core).info("Saved Dart SDK to GitHub Actions cache (" + cacheKey + ").");
+            case 49:
+              // join
               $async$handler = 2;
               // goto after finally
               $async$goto = 46;
@@ -5786,9 +5811,9 @@
               A._asJSObject(t1.core).addPath(A.join(sdkPath, "bin"));
               A._asJSObject(t1.core).exportVariable("PUB_CACHE", pubCache);
               A._asJSObject(t1.core).addPath(A.join(pubCache, "bin"));
-              $async$goto = 48;
+              $async$goto = 52;
               return A._asyncAwait(A.createPubOIDCToken(), $async$_impl);
-            case 48:
+            case 52:
               // returning from await.
               t2 = A._asJSObject(t1.core);
               versionFilePath = A.join(sdkPath, "version");
@@ -5798,9 +5823,9 @@
                 actionPath = A._asStringQ(t1.actionRepoRoot);
                 A.printString("::add-matcher::" + A.join(actionPath == null ? "." : actionPath, "dart-analyzer.json"));
               }
-              $async$goto = 49;
+              $async$goto = 53;
               return A._asyncAwait(A.promiseToFuture(A._asJSObject(A._asJSObject(t1.exec).exec("dart", A._setArrayType(["--version"], type$.JSArray_String))), type$.nullable_Object), $async$_impl);
-            case 49:
+            case 53:
               // returning from await.
             case 1:
               // return
@@ -6955,14 +6980,14 @@
     $index(_, key) {
       var strings, cell, t1, nums, _null = null;
       if (typeof key == "string") {
-        strings = this._strings;
+        strings = this.__js_helper$_strings;
         if (strings == null)
           return _null;
         cell = strings[key];
         t1 = cell == null ? _null : cell.hashMapCellValue;
         return t1;
       } else if (typeof key == "number" && (key & 0x3fffffff) === key) {
-        nums = this._nums;
+        nums = this.__js_helper$_nums;
         if (nums == null)
           return _null;
         cell = nums[key];
@@ -6976,7 +7001,7 @@
         rest = this.__js_helper$_rest;
       if (rest == null)
         return null;
-      bucket = this._getBucket$2(rest, key);
+      bucket = this.__js_helper$_getBucket$2(rest, key);
       index = this.internalFindBucketIndex$2(bucket, key);
       if (index < 0)
         return null;
@@ -6988,11 +7013,11 @@
       t1._precomputed1._as(key);
       t1._rest[1]._as(value);
       if (typeof key == "string") {
-        strings = _this._strings;
-        _this._addHashTableEntry$3(strings == null ? _this._strings = _this._newHashTable$0() : strings, key, value);
+        strings = _this.__js_helper$_strings;
+        _this._addHashTableEntry$3(strings == null ? _this.__js_helper$_strings = _this._newHashTable$0() : strings, key, value);
       } else if (typeof key == "number" && (key & 0x3fffffff) === key) {
-        nums = _this._nums;
-        _this._addHashTableEntry$3(nums == null ? _this._nums = _this._newHashTable$0() : nums, key, value);
+        nums = _this.__js_helper$_nums;
+        _this._addHashTableEntry$3(nums == null ? _this.__js_helper$_nums = _this._newHashTable$0() : nums, key, value);
       } else {
         rest = _this.__js_helper$_rest;
         if (rest == null)
@@ -7045,7 +7070,7 @@
       _this._modifications = _this._modifications + 1 & 1073741823;
       return cell;
     },
-    _getBucket$2(table, key) {
+    __js_helper$_getBucket$2(table, key) {
       return table[J.get$hashCode$(key) & 1073741823];
     },
     internalFindBucketIndex$2(bucket, key) {
@@ -7072,10 +7097,10 @@
   A.LinkedHashMapCell.prototype = {};
   A.LinkedHashMapKeysIterable.prototype = {
     get$length(_) {
-      return this._map.__js_helper$_length;
+      return this.__js_helper$_map.__js_helper$_length;
     },
     get$iterator(_) {
-      var t1 = this._map;
+      var t1 = this.__js_helper$_map;
       return new A.LinkedHashMapKeyIterator(t1, t1._modifications, t1._first, this.$ti._eval$1("LinkedHashMapKeyIterator<1>"));
     }
   };
@@ -7085,7 +7110,7 @@
     },
     moveNext$0() {
       var cell, _this = this,
-        t1 = _this._map;
+        t1 = _this.__js_helper$_map;
       if (_this._modifications !== t1._modifications)
         throw A.wrapException(A.ConcurrentModificationError$(t1));
       cell = _this._cell;
@@ -7943,10 +7968,10 @@
     containsKey$1(key) {
       var strings, nums;
       if (typeof key == "string" && key !== "__proto__") {
-        strings = this._collection$_strings;
+        strings = this._strings;
         return strings == null ? false : strings[key] != null;
       } else if (typeof key == "number" && (key & 1073741823) === key) {
-        nums = this._collection$_nums;
+        nums = this._nums;
         return nums == null ? false : nums[key] != null;
       } else
         return this._containsKey$1(key);
@@ -7955,16 +7980,16 @@
       var rest = this._collection$_rest;
       if (rest == null)
         return false;
-      return this._findBucketIndex$2(this._collection$_getBucket$2(rest, key), key) >= 0;
+      return this._findBucketIndex$2(this._getBucket$2(rest, key), key) >= 0;
     },
     $index(_, key) {
       var strings, t1, nums;
       if (typeof key == "string" && key !== "__proto__") {
-        strings = this._collection$_strings;
+        strings = this._strings;
         t1 = strings == null ? null : A._HashMap__getTableEntry(strings, key);
         return t1;
       } else if (typeof key == "number" && (key & 1073741823) === key) {
-        nums = this._collection$_nums;
+        nums = this._nums;
         t1 = nums == null ? null : A._HashMap__getTableEntry(nums, key);
         return t1;
       } else
@@ -7975,7 +8000,7 @@
         rest = this._collection$_rest;
       if (rest == null)
         return null;
-      bucket = this._collection$_getBucket$2(rest, key);
+      bucket = this._getBucket$2(rest, key);
       index = this._findBucketIndex$2(bucket, key);
       return index < 0 ? null : bucket[index + 1];
     },
@@ -8008,7 +8033,7 @@
       var keys, $length, t2, i, key, t3, _this = this,
         t1 = _this.$ti;
       t1._eval$1("~(1,2)")._as(action);
-      keys = _this._collection$_computeKeys$0();
+      keys = _this._computeKeys$0();
       for ($length = keys.length, t2 = t1._precomputed1, t1 = t1._rest[1], i = 0; i < $length; ++i) {
         key = keys[i];
         t2._as(key);
@@ -8018,13 +8043,13 @@
           throw A.wrapException(A.ConcurrentModificationError$(_this));
       }
     },
-    _collection$_computeKeys$0() {
+    _computeKeys$0() {
       var strings, index, names, entries, i, nums, rest, bucket, $length, i0, _this = this,
         result = _this._keys;
       if (result != null)
         return result;
       result = A.List_List$filled(_this._collection$_length, null, false, type$.dynamic);
-      strings = _this._collection$_strings;
+      strings = _this._strings;
       index = 0;
       if (strings != null) {
         names = Object.getOwnPropertyNames(strings);
@@ -8034,7 +8059,7 @@
           ++index;
         }
       }
-      nums = _this._collection$_nums;
+      nums = _this._nums;
       if (nums != null) {
         names = Object.getOwnPropertyNames(nums);
         entries = names.length;
@@ -8058,7 +8083,7 @@
       }
       return _this._keys = result;
     },
-    _collection$_getBucket$2(table, key) {
+    _getBucket$2(table, key) {
       return table[A.objectHashCode(key) & 1073741823];
     }
   };
@@ -8078,11 +8103,11 @@
   };
   A._HashMapKeyIterable.prototype = {
     get$length(_) {
-      return this._collection$_map._collection$_length;
+      return this._map._collection$_length;
     },
     get$iterator(_) {
-      var t1 = this._collection$_map;
-      return new A._HashMapKeyIterator(t1, t1._collection$_computeKeys$0(), this.$ti._eval$1("_HashMapKeyIterator<1>"));
+      var t1 = this._map;
+      return new A._HashMapKeyIterator(t1, t1._computeKeys$0(), this.$ti._eval$1("_HashMapKeyIterator<1>"));
     }
   };
   A._HashMapKeyIterator.prototype = {
@@ -8094,7 +8119,7 @@
       var _this = this,
         keys = _this._keys,
         offset = _this._offset,
-        t1 = _this._collection$_map;
+        t1 = _this._map;
       if (keys !== t1._keys)
         throw A.wrapException(A.ConcurrentModificationError$(t1));
       else if (offset >= keys.length) {
@@ -8188,7 +8213,7 @@
       }
     },
     get$length(_) {
-      return this._processed == null ? this._data.__js_helper$_length : this._computeKeys$0().length;
+      return this._processed == null ? this._data.__js_helper$_length : this._convert$_computeKeys$0().length;
     },
     get$keys() {
       if (this._processed == null) {
@@ -8202,7 +8227,7 @@
       type$.void_Function_String_dynamic._as(f);
       if (_this._processed == null)
         return _this._data.forEach$1(0, f);
-      keys = _this._computeKeys$0();
+      keys = _this._convert$_computeKeys$0();
       for (i = 0; i < keys.length; ++i) {
         key = keys[i];
         value = _this._processed[key];
@@ -8215,7 +8240,7 @@
           throw A.wrapException(A.ConcurrentModificationError$(_this));
       }
     },
-    _computeKeys$0() {
+    _convert$_computeKeys$0() {
       var keys = type$.nullable_List_dynamic._as(this._data);
       if (keys == null)
         keys = this._data = A._setArrayType(Object.keys(this._original), type$.JSArray_String);
@@ -8238,7 +8263,7 @@
       if (t1._processed == null)
         t1 = t1.get$keys().elementAt$1(0, index);
       else {
-        t1 = t1._computeKeys$0();
+        t1 = t1._convert$_computeKeys$0();
         if (!(index >= 0 && index < t1.length))
           return A.ioore(t1, index);
         t1 = t1[index];
@@ -8251,7 +8276,7 @@
         t1 = t1.get$keys();
         t1 = t1.get$iterator(t1);
       } else {
-        t1 = t1._computeKeys$0();
+        t1 = t1._convert$_computeKeys$0();
         t1 = new J.ArrayIterator(t1, t1.length, A._arrayInstanceType(t1)._eval$1("ArrayIterator<1>"));
       }
       return t1;
@@ -9584,14 +9609,8 @@
     call$1(part) {
       var t1;
       A._asString(part);
-      t1 = $.$get$Version__digitsPattern();
-      if (t1._nativeRegExp.test(part)) {
-        t1 = A.Primitives_parseInt(part, null);
-        if (t1 == null)
-          t1 = part;
-      } else
-        t1 = part;
-      return t1;
+      t1 = A.Primitives_parseInt(part, null);
+      return t1 == null ? part : t1;
     },
     $signature: 19
   };
@@ -10029,7 +10048,6 @@
     _lazyFinal($, "Style_platform", "$get$Style_platform", () => A.Style__getPlatformStyle());
     _lazyFinal($, "startVersion", "$get$startVersion", () => A.RegExp_RegExp("^(\\d+)\\.(\\d+)\\.(\\d+)(-([0-9A-Za-z-]+(\\.[0-9A-Za-z-]+)*))?(\\+([0-9A-Za-z-]+(\\.[0-9A-Za-z-]+)*))?"));
     _lazyFinal($, "completeVersion", "$get$completeVersion", () => A.RegExp_RegExp($.$get$startVersion().pattern + "$"));
-    _lazyFinal($, "Version__digitsPattern", "$get$Version__digitsPattern", () => A.RegExp_RegExp("^\\d+$"));
   })();
   (function nativeSupport() {
     !function() {
@@ -10079,11 +10097,11 @@
   Function.prototype.call$4 = function(a, b, c, d) {
     return this(a, b, c, d);
   };
-  Function.prototype.call$2$0 = function() {
-    return this();
-  };
   Function.prototype.call$1$1 = function(a) {
     return this(a);
+  };
+  Function.prototype.call$2$0 = function() {
+    return this();
   };
   Function.prototype.call$1$0 = function() {
     return this();

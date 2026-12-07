@@ -199,8 +199,30 @@ Future<void> _impl(List<String> args) async {
           try {
             final savePaths =
                 sdkCachePaths(sdkPath).map((p) => p.toJS).toList().toJS;
-            await cache.saveCache(savePaths, cacheKey).toDart;
-            core.info('Saved Dart SDK to GitHub Actions cache ($cacheKey).');
+            // A parallel job on the default branch (e.g. another workflow or
+            // matrix leg) may have saved this key while we were downloading.
+            // Check before paying for compressing and uploading the SDK.
+            final lookupOnly = {'lookupOnly': true}.jsify() as JSObject;
+            final existingKey = (await cache
+                    .restoreCache(
+                        savePaths, cacheKey, <JSString>[].toJS, lookupOnly)
+                    .toDart)
+                ?.toDart;
+            if (existingKey == cacheKey) {
+              core.info('Dart SDK is already in the GitHub Actions cache '
+                  '($cacheKey); skipping save.');
+            } else {
+              final cacheId =
+                  (await cache.saveCache(savePaths, cacheKey).toDart)
+                      .toDartInt;
+              if (cacheId == -1) {
+                core.info('Dart SDK was not saved to the GitHub Actions cache '
+                    '($cacheKey); another job may already be saving it.');
+              } else {
+                core.info(
+                    'Saved Dart SDK to GitHub Actions cache ($cacheKey).');
+              }
+            }
           } catch (e) {
             // Non-fatal: concurrent matrix jobs racing on the same key hit
             // ReserveCacheError, and restricted tokens hit
