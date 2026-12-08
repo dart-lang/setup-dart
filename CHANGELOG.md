@@ -2,6 +2,7 @@
 
 * Add the `dart install` bin directory to `PATH` ([#181][]).
 * Support the `{package}` placeholder in `publish.yml`'s `working-directory` input, expanding `<package>` from `<package>-v<version>` release tags.
+* Add `ignore-warnings` input to `publish.yml` to pass `--ignore-warnings` to `dart pub publish --dry-run`.
 
 [#181]: https://github.com/dart-lang/setup-dart/issues/181
 

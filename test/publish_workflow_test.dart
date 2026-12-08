@@ -16,35 +16,42 @@ void main() {
   late String workflowText;
   late List<String> resolveStepScripts;
   late String resolveStepScript;
+  late String dryRunStepScript;
 
   setUpAll(() {
     final workflowFile = File('.github/workflows/publish.yml');
     expect(workflowFile.existsSync(), isTrue);
     workflowText = workflowFile.readAsStringSync();
-    resolveStepScripts = _extractResolveDirScripts(workflowText);
+    resolveStepScripts = _extractStepScripts(workflowText, 'resolve-dir');
     expect(resolveStepScripts, hasLength(2));
     resolveStepScript = resolveStepScripts.first;
+
+    final dryRunScripts = _extractStepScripts(workflowText, 'dry-run');
+    expect(dryRunScripts, hasLength(1));
+    dryRunStepScript = dryRunScripts.single;
   });
 
-  test('publish.yml resolves directory independently in validate and package',
-      () {
-    expect(resolveStepScripts[1], equals(resolveStepScripts[0]));
-    expect(workflowText, isNot(contains('    outputs:')));
-    expect(workflowText, isNot(contains('needs.validate.outputs')));
-    expect(
-      workflowText,
-      contains(
-        'working-directory: \${{ steps.resolve-dir.outputs.directory }}',
-      ),
-    );
-    expect(
-      workflowText,
-      contains('PKG_DIR: \${{ steps.resolve-dir.outputs.directory }}'),
-    );
-  });
+  test(
+    'publish.yml resolves directory independently in validate and package',
+    () {
+      expect(resolveStepScripts[1], equals(resolveStepScripts[0]));
+      expect(workflowText, isNot(contains('    outputs:')));
+      expect(workflowText, isNot(contains('needs.validate.outputs')));
+      expect(
+        workflowText,
+        contains(
+          'working-directory: \${{ steps.resolve-dir.outputs.directory }}',
+        ),
+      );
+      expect(
+        workflowText,
+        contains('PKG_DIR: \${{ steps.resolve-dir.outputs.directory }}'),
+      );
+    },
+  );
 
   Future<({int exitCode, String? directory, String stdout, String stderr})>
-      runResolveDir({
+  runResolveDir({
     required String repoPath,
     String inputDir = '.',
     String refName = 'v1.0.0',
@@ -209,14 +216,99 @@ void main() {
       }
     });
   });
+
+  group('ignore-warnings dry-run validation', () {
+    Future<({int exitCode, String stdout, String stderr})> runDryRun({
+      required String packagePath,
+      String? ignoreWarnings,
+    }) async {
+      final proc = await TestProcess.start(
+        'bash',
+        ['--noprofile', '--norc', '-eo', 'pipefail', '-c', dryRunStepScript],
+        workingDirectory: packagePath,
+        environment: {'IGNORE_WARNINGS': ?ignoreWarnings},
+      );
+
+      final exitCode = await proc.exitCode;
+      final stdout = (await proc.stdout.rest.toList()).join('\n');
+      final stderr = (await proc.stderr.rest.toList()).join('\n');
+      return (exitCode: exitCode, stdout: stdout, stderr: stderr);
+    }
+
+    test('publish.yml wires ignore-warnings input defaulting to false', () {
+      final inputBlock = RegExp(
+        r'      ignore-warnings:\n(?:        .*\n)+',
+      ).stringMatch(workflowText);
+      expect(inputBlock, isNotNull);
+      expect(inputBlock, contains('required: false'));
+      expect(inputBlock, contains('default: false'));
+      expect(inputBlock, contains('type: boolean'));
+      expect(
+        workflowText,
+        contains('IGNORE_WARNINGS: \${{ inputs.ignore-warnings }}'),
+      );
+    });
+
+    test('fails on warnings by default and allows them when enabled', () async {
+      await d.dir('pkg_with_warning', [
+        d.file(
+          'pubspec.yaml',
+          'name: pkg_with_warning\n'
+              'version: 1.0.0\n'
+              'description: A test package with a publish warning.\n'
+              'publish_to: none\n'
+              'environment:\n'
+              '  sdk: ^3.0.0\n',
+        ),
+        d.file('LICENSE', 'BSD-3-Clause\n'),
+        // Omit README.md and CHANGELOG.md to trigger validation warnings.
+      ]).create();
+
+      final pkgPath = p.join(d.sandbox, 'pkg_with_warning');
+
+      final defaultRes = await runDryRun(
+        packagePath: pkgPath,
+        ignoreWarnings: 'false',
+      );
+      expect(defaultRes.exitCode, 65, reason: defaultRes.stdout);
+      expect(defaultRes.stdout, contains('warning'));
+
+      final allowedRes = await runDryRun(
+        packagePath: pkgPath,
+        ignoreWarnings: 'true',
+      );
+      expect(allowedRes.exitCode, 0, reason: allowedRes.stderr);
+      expect(allowedRes.stdout, contains('warning'));
+    });
+
+    test('still fails on hard validation errors when enabled', () async {
+      await d.dir('pkg_with_error', [
+        d.file(
+          'pubspec.yaml',
+          'name: pkg_with_error\n'
+              'version: 1.0.0\n'
+              'publish_to: none\n'
+              'environment:\n'
+              '  sdk: ^3.0.0\n',
+        ),
+        // Missing LICENSE and description triggers hard validation errors.
+      ]).create();
+
+      final pkgPath = p.join(d.sandbox, 'pkg_with_error');
+
+      final res = await runDryRun(packagePath: pkgPath, ignoreWarnings: 'true');
+      expect(res.exitCode, 65);
+      expect(res.stderr, contains("can't be published yet"));
+    });
+  });
 }
 
-List<String> _extractResolveDirScripts(String workflowContent) {
+List<String> _extractStepScripts(String workflowContent, String stepId) {
   final lines = workflowContent.split('\n');
   final scripts = <String>[];
 
   for (var idIndex = 0; idIndex < lines.length; idIndex++) {
-    if (lines[idIndex].trim() != 'id: resolve-dir') continue;
+    if (lines[idIndex].trim() != 'id: $stepId') continue;
 
     var runIndex = -1;
     for (var i = idIndex + 1; i < lines.length; i++) {
@@ -228,7 +320,7 @@ List<String> _extractResolveDirScripts(String workflowContent) {
       }
     }
     if (runIndex == -1) {
-      throw StateError('Could not find run: | block for resolve-dir');
+      throw StateError('Could not find run: | block for $stepId');
     }
 
     final blockLines = <String>[];

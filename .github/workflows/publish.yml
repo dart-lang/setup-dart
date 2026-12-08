@@ -13,6 +13,7 @@ name: Publish to pub.dev
 ##     #   working-directory: pkgs/{package}
 ##     #   sdk: stable
 ##     #   use-flutter: false
+##     #   ignore-warnings: false
 
 on:
   workflow_call:
@@ -41,6 +42,14 @@ on:
         description: Whether to install the Flutter SDK in addition to the Dart SDK.
         required: false
         default: true
+        type: boolean
+      ignore-warnings:
+        description: >-
+          Whether to ignore warnings during package validation
+          (`dart pub publish --dry-run --ignore-warnings`). Hard validation
+          errors still fail the workflow.
+        required: false
+        default: false
         type: boolean
       test-run:
         description: Whether to verify the package archive instead of publishing to pub.dev.
@@ -95,8 +104,16 @@ jobs:
         working-directory: ${{ steps.resolve-dir.outputs.directory }}
 
       - name: Publish - dry run
-        run: dart pub publish --dry-run
+        id: dry-run
         working-directory: ${{ steps.resolve-dir.outputs.directory }}
+        env:
+          IGNORE_WARNINGS: ${{ inputs.ignore-warnings }}
+        run: |
+          args=(--dry-run)
+          if [[ "${IGNORE_WARNINGS:-false}" == "true" ]]; then
+            args+=(--ignore-warnings)
+          fi
+          dart pub publish "${args[@]}"
 
   package:
     name: 'Package archive'
