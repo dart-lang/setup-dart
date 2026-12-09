@@ -1545,7 +1545,7 @@
     JsLinkedHashMap: function JsLinkedHashMap(t0) {
       var _ = this;
       _.__js_helper$_length = 0;
-      _._last = _._first = _.__js_helper$_rest = _._nums = _._strings = null;
+      _._last = _._first = _.__js_helper$_rest = _.__js_helper$_nums = _.__js_helper$_strings = null;
       _._modifications = 0;
       _.$ti = t0;
     },
@@ -1555,12 +1555,12 @@
       this._next = null;
     },
     LinkedHashMapKeysIterable: function LinkedHashMapKeysIterable(t0, t1) {
-      this._map = t0;
+      this.__js_helper$_map = t0;
       this.$ti = t1;
     },
     LinkedHashMapKeyIterator: function LinkedHashMapKeyIterator(t0, t1, t2, t3) {
       var _ = this;
-      _._map = t0;
+      _.__js_helper$_map = t0;
       _._modifications = t1;
       _._cell = t2;
       _.__js_helper$_current = null;
@@ -3639,16 +3639,16 @@
     _IdentityHashMap: function _IdentityHashMap(t0) {
       var _ = this;
       _._collection$_length = 0;
-      _._keys = _._collection$_rest = _._collection$_nums = _._collection$_strings = null;
+      _._keys = _._collection$_rest = _._nums = _._strings = null;
       _.$ti = t0;
     },
     _HashMapKeyIterable: function _HashMapKeyIterable(t0, t1) {
-      this._collection$_map = t0;
+      this._map = t0;
       this.$ti = t1;
     },
     _HashMapKeyIterator: function _HashMapKeyIterator(t0, t1, t2) {
       var _ = this;
-      _._collection$_map = t0;
+      _._map = t0;
       _._keys = t1;
       _._offset = 0;
       _._collection$_current = null;
@@ -5531,10 +5531,12 @@
     _impl(args) {
       var $async$goto = 0,
         $async$completer = A._makeAsyncAwaitCompleter(type$.void),
-        $async$returnValue, flavor, raw, os, architecture, channel, version, url, toolName, sdkPath, t2, archivePath, extractedFolder, t3, pubCache, pathContext, dartInstallBin, versionFilePath, actionPath, t1, sdk, $async$temp1;
+        $async$returnValue, $async$handler = 2, $async$errorStack = [], sdkPath, cacheHit, cacheKey, expectedSdkPath, cachePaths, restoredKey, e, savePaths, lookupOnly, existingKey, cacheId, e0, flavor, raw, cacheEnabled, os, architecture, channel, version, url, toolName, toolCacheDir, useActionsCache, t2, t3, t4, cachePaths0, restoredKey0, exception, archivePath, extractedFolder, githubRef, t5, savePaths0, existingKey0, pubCache, pathContext, dartInstallBin, versionFilePath, actionPath, t1, sdk, $async$exception, $async$exception1, $async$temp1;
       var $async$_impl = A._wrapJsFunctionForAsync(function($async$errorCode, $async$result) {
-        if ($async$errorCode === 1)
-          return A._asyncRethrow($async$result, $async$completer);
+        if ($async$errorCode === 1) {
+          $async$errorStack.push($async$result);
+          $async$goto = $async$handler;
+        }
         for (;;)
           switch ($async$goto) {
             case 0:
@@ -5555,6 +5557,7 @@
                 break;
               }
               raw = flavor === "raw";
+              cacheEnabled = A.parseCacheInput(A._asString(A._asJSObject(t1.core).getInput("cache")));
               os = A.getPlatform();
               architecture = A._asString(A._asJSObject(t1.core).getInput("architecture"));
               if (architecture.length === 0)
@@ -5625,36 +5628,204 @@
               url = string$.https_ + channel + "/" + flavor + "/" + version + "/sdk/dartsdk-" + os + "-" + architecture + "-release.zip";
               toolName = raw ? "dart_raw" : "dart";
               sdkPath = !raw ? A._asString(A._asJSObject(t1.toolCache).find(toolName, version, architecture)) : "";
-              $async$goto = sdkPath.length !== 0 ? 14 : 16;
+              cacheHit = false;
+              $async$goto = J.get$length$asx(sdkPath) !== 0 ? 14 : 16;
               break;
             case 14:
               // then
-              A._asJSObject(t1.core).info("Using cached sdk from " + sdkPath + ".");
+              A._asJSObject(t1.core).info("Using cached sdk from " + A.S(sdkPath) + ".");
               // goto join
               $async$goto = 15;
               break;
             case 16:
               // else
+              toolCacheDir = A.Process_env(A._asJSObject(t1.process), "RUNNER_TOOL_CACHE");
+              cacheKey = null;
+              useActionsCache = false;
+              $async$goto = cacheEnabled ? 17 : 18;
+              break;
+            case 17:
+              // then
+              $async$goto = raw ? 19 : 21;
+              break;
+            case 19:
+              // then
+              A._asJSObject(t1.core).info("Skipping GitHub Actions cache for raw SDK builds.");
+              // goto join
+              $async$goto = 20;
+              break;
+            case 21:
+              // else
+              $async$goto = !A._asBool(A._asJSObject(t1.cache).isFeatureAvailable()) ? 22 : 24;
+              break;
+            case 22:
+              // then
+              A._asJSObject(t1.core).info("GitHub Actions cache service is not available; skipping cache.");
+              // goto join
+              $async$goto = 23;
+              break;
+            case 24:
+              // else
+              t2 = toolCacheDir == null || toolCacheDir.length === 0;
+              $async$goto = t2 ? 25 : 27;
+              break;
+            case 25:
+              // then
+              A._asJSObject(t1.core).warning("RUNNER_TOOL_CACHE is not set; skipping GitHub Actions cache.");
+              // goto join
+              $async$goto = 26;
+              break;
+            case 27:
+              // else
+              cacheKey = "setup-dart-" + channel + "-" + flavor + "-" + version + "-" + os + "-" + architecture + "-v1";
+              expectedSdkPath = A.Context_Context(os === "windows" ? $.$get$Style_windows() : $.$get$Style_posix()).join$4(0, toolCacheDir, toolName, version, architecture);
+              t3 = expectedSdkPath;
+              t4 = type$.MappedListIterable_String_String;
+              cachePaths0 = A.List_List$_of(new A.MappedListIterable(A._setArrayType([t3, t3 + ".complete"], type$.JSArray_String), type$.String_Function_String._as(new A._impl_closure()), t4), t4._eval$1("ListIterable.E"));
+              cachePaths = cachePaths0;
+              $async$handler = 29;
+              $async$goto = 32;
+              return A._asyncAwait(A.promiseToFuture(A._asJSObject(A._asJSObject(t1.cache).restoreCache(cachePaths, cacheKey)), type$.nullable_String), $async$_impl);
+            case 32:
+              // returning from await.
+              restoredKey0 = $async$result;
+              restoredKey = restoredKey0 == null ? null : restoredKey0;
+              if (J.$eq$(restoredKey, cacheKey) && A._asBool(A._asJSObject(t1.fs).existsSync(A.join(expectedSdkPath, "version")))) {
+                sdkPath = expectedSdkPath;
+                cacheHit = true;
+                A._asJSObject(t1.core).info("Restored Dart SDK from GitHub Actions cache (" + cacheKey + ").");
+              } else if (restoredKey != null && restoredKey !== cacheKey)
+                A._asJSObject(t1.core).info('Ignoring non-exact cache match "' + restoredKey + '" for key "' + cacheKey + '".');
+              $async$handler = 2;
+              // goto after finally
+              $async$goto = 31;
+              break;
+            case 29:
+              // catch
+              $async$handler = 28;
+              $async$exception = $async$errorStack.pop();
+              e = A.unwrapException($async$exception);
+              A._asJSObject(t1.core).warning("Failed to restore Dart SDK from GitHub Actions cache: " + A.S(e));
+              // goto after finally
+              $async$goto = 31;
+              break;
+            case 28:
+              // uncaught
+              // goto rethrow
+              $async$goto = 2;
+              break;
+            case 31:
+              // after finally
+            case 26:
+              // join
+              useActionsCache = !t2;
+            case 23:
+              // join
+            case 20:
+              // join
+            case 18:
+              // join
+              $async$goto = J.get$length$asx(sdkPath) === 0 ? 33 : 34;
+              break;
+            case 33:
+              // then
               A._asJSObject(t1.core).info(url + " ...");
               t2 = A.Process_env(A._asJSObject(t1.process), "RUNNER_TEMP");
               t2.toString;
               archivePath = A.join(t2, A.ParsedPath_ParsedPath$parse(url, $.$get$url().style).get$basename());
               t2 = type$.String;
-              $async$goto = 17;
+              $async$goto = 35;
               return A._asyncAwait(A.promiseToFuture(A._asJSObject(A._asJSObject(t1.toolCache).downloadTool(url, archivePath)), t2), $async$_impl);
-            case 17:
+            case 35:
               // returning from await.
               $async$temp1 = A;
-              $async$goto = 18;
+              $async$goto = 36;
               return A._asyncAwait(A.promiseToFuture(A._asJSObject(A._asJSObject(t1.toolCache).extractZip(archivePath)), t2), $async$_impl);
-            case 18:
+            case 36:
               // returning from await.
               extractedFolder = $async$temp1.join($async$result, "dart-sdk");
-              $async$goto = 19;
+              $async$goto = 37;
               return A._asyncAwait(A.promiseToFuture(A._asJSObject(A._asJSObject(t1.toolCache).cacheDir(extractedFolder, toolName, version, architecture)), t2), $async$_impl);
-            case 19:
+            case 37:
               // returning from await.
               sdkPath = $async$result;
+              $async$goto = useActionsCache && cacheKey != null ? 38 : 39;
+              break;
+            case 38:
+              // then
+              githubRef = A.Process_env(A._asJSObject(t1.process), "GITHUB_REF");
+              $async$goto = A.isDefaultBranch(A._readDefaultBranch(), githubRef) ? 40 : 42;
+              break;
+            case 40:
+              // then
+              $async$handler = 44;
+              t3 = sdkPath;
+              t4 = type$.JSArray_String;
+              t5 = type$.MappedListIterable_String_String;
+              savePaths0 = A.List_List$_of(new A.MappedListIterable(A._setArrayType([t3, t3 + ".complete"], t4), type$.String_Function_String._as(new A._impl_closure0()), t5), t5._eval$1("ListIterable.E"));
+              savePaths = savePaths0;
+              lookupOnly = A._asJSObject(A.jsify(A.LinkedHashMap_LinkedHashMap$_literal(["lookupOnly", true], t2, type$.bool)));
+              $async$goto = 47;
+              return A._asyncAwait(A.promiseToFuture(A._asJSObject(A._asJSObject(t1.cache).restoreCache(savePaths, cacheKey, A._setArrayType([], t4), lookupOnly)), type$.nullable_String), $async$_impl);
+            case 47:
+              // returning from await.
+              existingKey0 = $async$result;
+              existingKey = existingKey0 == null ? null : existingKey0;
+              $async$goto = J.$eq$(existingKey, cacheKey) ? 48 : 50;
+              break;
+            case 48:
+              // then
+              A._asJSObject(t1.core).info("Dart SDK is already in the GitHub Actions cache (" + cacheKey + "); skipping save.");
+              // goto join
+              $async$goto = 49;
+              break;
+            case 50:
+              // else
+              $async$temp1 = A;
+              $async$goto = 51;
+              return A._asyncAwait(A.promiseToFuture(A._asJSObject(A._asJSObject(t1.cache).saveCache(savePaths, cacheKey)), type$.double), $async$_impl);
+            case 51:
+              // returning from await.
+              cacheId = $async$temp1._asInt($async$result);
+              if (J.$eq$(cacheId, -1))
+                A._asJSObject(t1.core).info("Dart SDK was not saved to the GitHub Actions cache (" + cacheKey + "); another job may already be saving it.");
+              else
+                A._asJSObject(t1.core).info("Saved Dart SDK to GitHub Actions cache (" + cacheKey + ").");
+            case 49:
+              // join
+              $async$handler = 2;
+              // goto after finally
+              $async$goto = 46;
+              break;
+            case 44:
+              // catch
+              $async$handler = 43;
+              $async$exception1 = $async$errorStack.pop();
+              e0 = A.unwrapException($async$exception1);
+              A._asJSObject(t1.core).warning("Failed to save Dart SDK to GitHub Actions cache: " + A.S(e0));
+              // goto after finally
+              $async$goto = 46;
+              break;
+            case 43:
+              // uncaught
+              // goto rethrow
+              $async$goto = 2;
+              break;
+            case 46:
+              // after finally
+              // goto join
+              $async$goto = 41;
+              break;
+            case 42:
+              // else
+              t2 = A._asJSObject(t1.core);
+              t2.info("Skipping GitHub Actions cache save on non-default ref " + (githubRef == null ? "(unknown)" : githubRef) + ".");
+            case 41:
+              // join
+            case 39:
+              // join
+            case 34:
+              // join
             case 15:
               // join
               t2 = A._asJSObject(t1.process);
@@ -5669,27 +5840,44 @@
               pathContext = t3 ? $.$get$windows() : $.$get$posix();
               dartInstallBin = pathContext.join$2(0, A.getDartDataHomeNode("install", A._asJSObject(t1.process)), "bin");
               A._asJSObject(t1.core).addPath(dartInstallBin);
-              $async$goto = 20;
+              $async$goto = 52;
               return A._asyncAwait(A.createPubOIDCToken(), $async$_impl);
-            case 20:
+            case 52:
               // returning from await.
               t2 = A._asJSObject(t1.core);
               versionFilePath = A.join(sdkPath, "version");
               t2.setOutput("dart-version", B.JSString_methods.trim$0(A._asString(A._asJSObject(t1.fs).readFileSync(versionFilePath, "utf8"))));
+              A._asJSObject(t1.core).setOutput("cache-hit", String(cacheHit));
               if (A._asString(A._asJSObject(t1.core).getInput("problem-matcher")) !== "false") {
                 actionPath = A._asStringQ(t1.actionRepoRoot);
                 A.printString("::add-matcher::" + A.join(actionPath == null ? "." : actionPath, "dart-analyzer.json"));
               }
-              $async$goto = 21;
+              $async$goto = 53;
               return A._asyncAwait(A.promiseToFuture(A._asJSObject(A._asJSObject(t1.exec).exec("dart", A._setArrayType(["--version"], type$.JSArray_String))), type$.nullable_Object), $async$_impl);
-            case 21:
+            case 53:
               // returning from await.
             case 1:
               // return
               return A._asyncReturn($async$returnValue, $async$completer);
+            case 2:
+              // rethrow
+              return A._asyncRethrow($async$errorStack.at(-1), $async$completer);
           }
       });
       return A._asyncStartSync($async$_impl, $async$completer);
+    },
+    _readDefaultBranch() {
+      var exception,
+        t1 = init.G,
+        eventPath = A.Process_env(A._asJSObject(t1.process), "GITHUB_EVENT_PATH");
+      if (eventPath == null || eventPath.length === 0 || !A._asBool(A._asJSObject(t1.fs).existsSync(eventPath)))
+        return null;
+      try {
+        t1 = A.extractDefaultBranch(A._asString(A._asJSObject(t1.fs).readFileSync(eventPath, "utf8")));
+        return t1;
+      } catch (exception) {
+        return null;
+      }
     },
     getPlatform() {
       var t1,
@@ -5829,6 +6017,10 @@
       A._asJSObject(t1.core).error(message);
       A._asJSObject(t1.process).exitCode = 1;
     },
+    _impl_closure: function _impl_closure() {
+    },
+    _impl_closure0: function _impl_closure0() {
+    },
     findLatestSdkForRelease_closure: function findLatestSdkForRelease_closure() {
     },
     unmangleGlobalNameIfPreservedAnyways($name) {
@@ -5922,6 +6114,44 @@
     Process_env(_this, variable) {
       var t1 = A._asStringQ(A._asJSObject(_this.env)[variable]);
       return t1 == null ? null : t1;
+    },
+    parseCacheInput(input) {
+      var t1,
+        _0_0 = B.JSString_methods.trim$0(input).toLowerCase();
+      $label0$0: {
+        if ("" === _0_0 || "true" === _0_0) {
+          t1 = true;
+          break $label0$0;
+        }
+        if ("false" === _0_0) {
+          t1 = false;
+          break $label0$0;
+        }
+        t1 = A.throwExpression(A.FormatException$("Unrecognized cache value '" + input + "'. Expected 'true' or 'false'.", null, null));
+      }
+      return t1;
+    },
+    extractDefaultBranch(eventJson) {
+      var decoded, repo, branch, t1, exception;
+      try {
+        decoded = B.C_JsonCodec.decode$2$reviver(eventJson, null);
+        t1 = type$.Map_of_String_and_nullable_Object;
+        if (t1._is(decoded)) {
+          repo = decoded.$index(0, "repository");
+          if (t1._is(repo)) {
+            branch = repo.$index(0, "default_branch");
+            if (typeof branch == "string" && branch.length !== 0)
+              return branch;
+          }
+        }
+      } catch (exception) {
+      }
+      return null;
+    },
+    isDefaultBranch(defaultBranch, githubRef) {
+      if (githubRef == null || defaultBranch == null || defaultBranch.length === 0)
+        return false;
+      return githubRef === "refs/heads/" + defaultBranch;
     }
   },
   B = {};
@@ -6804,14 +7034,14 @@
     $index(_, key) {
       var strings, cell, t1, nums, _null = null;
       if (typeof key == "string") {
-        strings = this._strings;
+        strings = this.__js_helper$_strings;
         if (strings == null)
           return _null;
         cell = strings[key];
         t1 = cell == null ? _null : cell.hashMapCellValue;
         return t1;
       } else if (typeof key == "number" && (key & 0x3fffffff) === key) {
-        nums = this._nums;
+        nums = this.__js_helper$_nums;
         if (nums == null)
           return _null;
         cell = nums[key];
@@ -6825,7 +7055,7 @@
         rest = this.__js_helper$_rest;
       if (rest == null)
         return null;
-      bucket = this._getBucket$2(rest, key);
+      bucket = this.__js_helper$_getBucket$2(rest, key);
       index = this.internalFindBucketIndex$2(bucket, key);
       if (index < 0)
         return null;
@@ -6837,11 +7067,11 @@
       t1._precomputed1._as(key);
       t1._rest[1]._as(value);
       if (typeof key == "string") {
-        strings = _this._strings;
-        _this._addHashTableEntry$3(strings == null ? _this._strings = _this._newHashTable$0() : strings, key, value);
+        strings = _this.__js_helper$_strings;
+        _this._addHashTableEntry$3(strings == null ? _this.__js_helper$_strings = _this._newHashTable$0() : strings, key, value);
       } else if (typeof key == "number" && (key & 0x3fffffff) === key) {
-        nums = _this._nums;
-        _this._addHashTableEntry$3(nums == null ? _this._nums = _this._newHashTable$0() : nums, key, value);
+        nums = _this.__js_helper$_nums;
+        _this._addHashTableEntry$3(nums == null ? _this.__js_helper$_nums = _this._newHashTable$0() : nums, key, value);
       } else {
         rest = _this.__js_helper$_rest;
         if (rest == null)
@@ -6894,7 +7124,7 @@
       _this._modifications = _this._modifications + 1 & 1073741823;
       return cell;
     },
-    _getBucket$2(table, key) {
+    __js_helper$_getBucket$2(table, key) {
       return table[J.get$hashCode$(key) & 1073741823];
     },
     internalFindBucketIndex$2(bucket, key) {
@@ -6921,10 +7151,10 @@
   A.LinkedHashMapCell.prototype = {};
   A.LinkedHashMapKeysIterable.prototype = {
     get$length(_) {
-      return this._map.__js_helper$_length;
+      return this.__js_helper$_map.__js_helper$_length;
     },
     get$iterator(_) {
-      var t1 = this._map;
+      var t1 = this.__js_helper$_map;
       return new A.LinkedHashMapKeyIterator(t1, t1._modifications, t1._first, this.$ti._eval$1("LinkedHashMapKeyIterator<1>"));
     }
   };
@@ -6934,7 +7164,7 @@
     },
     moveNext$0() {
       var cell, _this = this,
-        t1 = _this._map;
+        t1 = _this.__js_helper$_map;
       if (_this._modifications !== t1._modifications)
         throw A.wrapException(A.ConcurrentModificationError$(t1));
       cell = _this._cell;
@@ -7294,7 +7524,7 @@
       t1.storedCallback = null;
       f.call$0();
     },
-    $signature: 3
+    $signature: 4
   };
   A._AsyncRun__initializeScheduleImmediate_closure.prototype = {
     call$1(callback) {
@@ -7310,13 +7540,13 @@
     call$0() {
       this.callback.call$0();
     },
-    $signature: 4
+    $signature: 5
   };
   A._AsyncRun__scheduleImmediateWithSetImmediate_internalCallback.prototype = {
     call$0() {
       this.callback.call$0();
     },
-    $signature: 4
+    $signature: 5
   };
   A._TimerImpl.prototype = {
     _TimerImpl$2(milliseconds, callback) {
@@ -7361,7 +7591,7 @@
     call$1(result) {
       return this.bodyFunction.call$2(0, result);
     },
-    $signature: 1
+    $signature: 2
   };
   A._awaitOnObject_closure0.prototype = {
     call$2(error, stackTrace) {
@@ -7657,7 +7887,7 @@
     call$1(__wc0_formal) {
       this.joinedResult._completeWithResultOf$1(this.originalSource);
     },
-    $signature: 3
+    $signature: 4
   };
   A._Future__propagateToListeners_handleWhenCompleteCallback_closure0.prototype = {
     call$2(e, s) {
@@ -7792,10 +8022,10 @@
     containsKey$1(key) {
       var strings, nums;
       if (typeof key == "string" && key !== "__proto__") {
-        strings = this._collection$_strings;
+        strings = this._strings;
         return strings == null ? false : strings[key] != null;
       } else if (typeof key == "number" && (key & 1073741823) === key) {
-        nums = this._collection$_nums;
+        nums = this._nums;
         return nums == null ? false : nums[key] != null;
       } else
         return this._containsKey$1(key);
@@ -7804,16 +8034,16 @@
       var rest = this._collection$_rest;
       if (rest == null)
         return false;
-      return this._findBucketIndex$2(this._collection$_getBucket$2(rest, key), key) >= 0;
+      return this._findBucketIndex$2(this._getBucket$2(rest, key), key) >= 0;
     },
     $index(_, key) {
       var strings, t1, nums;
       if (typeof key == "string" && key !== "__proto__") {
-        strings = this._collection$_strings;
+        strings = this._strings;
         t1 = strings == null ? null : A._HashMap__getTableEntry(strings, key);
         return t1;
       } else if (typeof key == "number" && (key & 1073741823) === key) {
-        nums = this._collection$_nums;
+        nums = this._nums;
         t1 = nums == null ? null : A._HashMap__getTableEntry(nums, key);
         return t1;
       } else
@@ -7824,7 +8054,7 @@
         rest = this._collection$_rest;
       if (rest == null)
         return null;
-      bucket = this._collection$_getBucket$2(rest, key);
+      bucket = this._getBucket$2(rest, key);
       index = this._findBucketIndex$2(bucket, key);
       return index < 0 ? null : bucket[index + 1];
     },
@@ -7857,7 +8087,7 @@
       var keys, $length, t2, i, key, t3, _this = this,
         t1 = _this.$ti;
       t1._eval$1("~(1,2)")._as(action);
-      keys = _this._collection$_computeKeys$0();
+      keys = _this._computeKeys$0();
       for ($length = keys.length, t2 = t1._precomputed1, t1 = t1._rest[1], i = 0; i < $length; ++i) {
         key = keys[i];
         t2._as(key);
@@ -7867,13 +8097,13 @@
           throw A.wrapException(A.ConcurrentModificationError$(_this));
       }
     },
-    _collection$_computeKeys$0() {
+    _computeKeys$0() {
       var strings, index, names, entries, i, nums, rest, bucket, $length, i0, _this = this,
         result = _this._keys;
       if (result != null)
         return result;
       result = A.List_List$filled(_this._collection$_length, null, false, type$.dynamic);
-      strings = _this._collection$_strings;
+      strings = _this._strings;
       index = 0;
       if (strings != null) {
         names = Object.getOwnPropertyNames(strings);
@@ -7883,7 +8113,7 @@
           ++index;
         }
       }
-      nums = _this._collection$_nums;
+      nums = _this._nums;
       if (nums != null) {
         names = Object.getOwnPropertyNames(nums);
         entries = names.length;
@@ -7907,7 +8137,7 @@
       }
       return _this._keys = result;
     },
-    _collection$_getBucket$2(table, key) {
+    _getBucket$2(table, key) {
       return table[A.objectHashCode(key) & 1073741823];
     }
   };
@@ -7927,11 +8157,11 @@
   };
   A._HashMapKeyIterable.prototype = {
     get$length(_) {
-      return this._collection$_map._collection$_length;
+      return this._map._collection$_length;
     },
     get$iterator(_) {
-      var t1 = this._collection$_map;
-      return new A._HashMapKeyIterator(t1, t1._collection$_computeKeys$0(), this.$ti._eval$1("_HashMapKeyIterator<1>"));
+      var t1 = this._map;
+      return new A._HashMapKeyIterator(t1, t1._computeKeys$0(), this.$ti._eval$1("_HashMapKeyIterator<1>"));
     }
   };
   A._HashMapKeyIterator.prototype = {
@@ -7943,7 +8173,7 @@
       var _this = this,
         keys = _this._keys,
         offset = _this._offset,
-        t1 = _this._collection$_map;
+        t1 = _this._map;
       if (keys !== t1._keys)
         throw A.wrapException(A.ConcurrentModificationError$(t1));
       else if (offset >= keys.length) {
@@ -8037,7 +8267,7 @@
       }
     },
     get$length(_) {
-      return this._processed == null ? this._data.__js_helper$_length : this._computeKeys$0().length;
+      return this._processed == null ? this._data.__js_helper$_length : this._convert$_computeKeys$0().length;
     },
     get$keys() {
       if (this._processed == null) {
@@ -8051,7 +8281,7 @@
       type$.void_Function_String_dynamic._as(f);
       if (_this._processed == null)
         return _this._data.forEach$1(0, f);
-      keys = _this._computeKeys$0();
+      keys = _this._convert$_computeKeys$0();
       for (i = 0; i < keys.length; ++i) {
         key = keys[i];
         value = _this._processed[key];
@@ -8064,7 +8294,7 @@
           throw A.wrapException(A.ConcurrentModificationError$(_this));
       }
     },
-    _computeKeys$0() {
+    _convert$_computeKeys$0() {
       var keys = type$.nullable_List_dynamic._as(this._data);
       if (keys == null)
         keys = this._data = A._setArrayType(Object.keys(this._original), type$.JSArray_String);
@@ -8087,7 +8317,7 @@
       if (t1._processed == null)
         t1 = t1.get$keys().elementAt$1(0, index);
       else {
-        t1 = t1._computeKeys$0();
+        t1 = t1._convert$_computeKeys$0();
         if (!(index >= 0 && index < t1.length))
           return A.ioore(t1, index);
         t1 = t1[index];
@@ -8100,7 +8330,7 @@
         t1 = t1.get$keys();
         t1 = t1.get$iterator(t1);
       } else {
-        t1 = t1._computeKeys$0();
+        t1 = t1._convert$_computeKeys$0();
         t1 = new J.ArrayIterator(t1, t1.length, A._arrayInstanceType(t1)._eval$1("ArrayIterator<1>"));
       }
       return t1;
@@ -8116,7 +8346,7 @@
       }
       return null;
     },
-    $signature: 5
+    $signature: 6
   };
   A._Utf8Decoder__decoderNonfatal_closure.prototype = {
     call$0() {
@@ -8128,7 +8358,7 @@
       }
       return null;
     },
-    $signature: 5
+    $signature: 6
   };
   A.Base64Codec.prototype = {
     normalize$3(source, start, end) {
@@ -8994,7 +9224,7 @@
     call$1(r) {
       return this.completer.complete$1(this.T._eval$1("0/?")._as(r));
     },
-    $signature: 1
+    $signature: 2
   };
   A.promiseToFuture_closure0.prototype = {
     call$1(e) {
@@ -9002,7 +9232,7 @@
         return this.completer.completeError$1(new A.NullRejectionException(e === undefined));
       return this.completer.completeError$1(e);
     },
-    $signature: 1
+    $signature: 2
   };
   A.DefaultEquality.prototype = {};
   A.IterableEquality.prototype = {
@@ -9063,13 +9293,13 @@
       A._validateArgList("join", parts);
       return this.joinAll$1(new A.WhereTypeIterable(parts, type$.WhereTypeIterable_String));
     },
-    join$2(_, part1, part2) {
-      var _null = null;
-      return this.join$16(0, part1, part2, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null);
-    },
     join$4(_, part1, part2, part3, part4) {
       var _null = null;
       return this.join$16(0, part1, part2, part3, part4, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null);
+    },
+    join$2(_, part1, part2) {
+      var _null = null;
+      return this.join$16(0, part1, part2, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null);
     },
     joinAll$1(parts) {
       var t1, t2, t3, needsSeparator, isAbsoluteAndNotRootRelative, t4, t5, parsed, path, t6;
@@ -9455,6 +9685,18 @@
     },
     $signature: 20
   };
+  A._impl_closure.prototype = {
+    call$1(p) {
+      return A._asString(p);
+    },
+    $signature: 1
+  };
+  A._impl_closure0.prototype = {
+    call$1(p) {
+      return A._asString(p);
+    },
+    $signature: 1
+  };
   A.findLatestSdkForRelease_closure.prototype = {
     call$1(p) {
       var t1 = A._setArrayType(A._asString(p).split("/"), type$.JSArray_String);
@@ -9463,7 +9705,7 @@
       t1.pop();
       return B.JSArray_methods.get$last(t1);
     },
-    $signature: 6
+    $signature: 1
   };
   (function aliases() {
     var _ = J.LegacyJavaScriptObject.prototype;
@@ -9474,11 +9716,11 @@
       _static_1 = hunkHelpers._static_1,
       _static_0 = hunkHelpers._static_0;
     _static_2(J, "_interceptors_JSArray__compareAny$closure", "JSArray__compareAny", 21);
-    _static_1(A, "async__AsyncRun__scheduleImmediateJsOverride$closure", "_AsyncRun__scheduleImmediateJsOverride", 2);
-    _static_1(A, "async__AsyncRun__scheduleImmediateWithSetImmediate$closure", "_AsyncRun__scheduleImmediateWithSetImmediate", 2);
-    _static_1(A, "async__AsyncRun__scheduleImmediateWithTimer$closure", "_AsyncRun__scheduleImmediateWithTimer", 2);
+    _static_1(A, "async__AsyncRun__scheduleImmediateJsOverride$closure", "_AsyncRun__scheduleImmediateJsOverride", 3);
+    _static_1(A, "async__AsyncRun__scheduleImmediateWithSetImmediate$closure", "_AsyncRun__scheduleImmediateWithSetImmediate", 3);
+    _static_1(A, "async__AsyncRun__scheduleImmediateWithTimer$closure", "_AsyncRun__scheduleImmediateWithTimer", 3);
     _static_0(A, "async___startMicrotaskLoop$closure", "_startMicrotaskLoop", 0);
-    _static_1(A, "core_Uri_decodeComponent$closure", "Uri_decodeComponent", 6);
+    _static_1(A, "core_Uri_decodeComponent$closure", "Uri_decodeComponent", 1);
     _static_1(A, "version_Version___parse_tearOff$closure", "Version___parse_tearOff", 22);
   })();
   (function inheritance() {
@@ -9499,7 +9741,7 @@
     _inherit(A._CastListBase, A.__CastListBase__CastIterableBase_ListMixin);
     _inherit(A.CastList, A._CastListBase);
     _inheritMany(A.MapBase, [A.CastMap, A.JsLinkedHashMap, A._HashMap, A._JsonMap]);
-    _inheritMany(A.Closure, [A.Closure2Args, A.Closure0Args, A.TearOffClosure, A.initHooks_closure, A.initHooks_closure1, A._AsyncRun__initializeScheduleImmediate_internalCallback, A._AsyncRun__initializeScheduleImmediate_closure, A._awaitOnObject_closure, A._Future__propagateToListeners_handleWhenCompleteCallback_closure, A.jsify__convert, A.promiseToFuture_closure, A.promiseToFuture_closure0, A.getDartDataHomeNode_getEnv, A.Context_joinAll_closure, A._validateArgList_closure, A.Version__splitParts_closure, A.findLatestSdkForRelease_closure]);
+    _inheritMany(A.Closure, [A.Closure2Args, A.Closure0Args, A.TearOffClosure, A.initHooks_closure, A.initHooks_closure1, A._AsyncRun__initializeScheduleImmediate_internalCallback, A._AsyncRun__initializeScheduleImmediate_closure, A._awaitOnObject_closure, A._Future__propagateToListeners_handleWhenCompleteCallback_closure, A.jsify__convert, A.promiseToFuture_closure, A.promiseToFuture_closure0, A.getDartDataHomeNode_getEnv, A.Context_joinAll_closure, A._validateArgList_closure, A.Version__splitParts_closure, A._impl_closure, A._impl_closure0, A.findLatestSdkForRelease_closure]);
     _inheritMany(A.Closure2Args, [A.CastMap_forEach_closure, A.initHooks_closure0, A._awaitOnObject_closure0, A._wrapJsFunctionForAsync_closure, A._Future__propagateToListeners_handleWhenCompleteCallback_closure0, A.MapBase_mapToString_closure, A.Uri_parseIPv6Address_error]);
     _inheritMany(A.Error, [A.LateError, A.TypeError, A.JsNoSuchMethodError, A.UnknownJsTypeError, A.RuntimeError, A._Error, A.AssertionError, A.ArgumentError, A.UnsupportedError, A.UnimplementedError, A.StateError, A.ConcurrentModificationError]);
     _inherit(A.UnmodifiableListBase, A.ListBase);
@@ -9541,12 +9783,12 @@
     typeUniverse: {eC: new Map(), tR: {}, eT: {}, tPV: {}, sEA: []},
     mangledGlobalNames: {int: "int", double: "double", num: "num", String: "String", bool: "bool", Null: "Null", List: "List", Object: "Object", Map: "Map", JSObject: "JSObject"},
     mangledNames: {},
-    types: ["~()", "~(@)", "~(~())", "Null(@)", "Null()", "@()", "String(String)", "@(@)", "@(@,String)", "@(String)", "Null(~())", "Null(@,StackTrace)", "~(int,@)", "Null(Object,StackTrace)", "~(Object?,Object?)", "0&(String,int?)", "Object?(Object?)", "String?(String)", "bool(String)", "String(String?)", "Object(String)", "int(@,@)", "Version(String)"],
+    types: ["~()", "String(String)", "~(@)", "~(~())", "Null(@)", "Null()", "@()", "@(@)", "@(@,String)", "@(String)", "Null(~())", "Null(@,StackTrace)", "~(int,@)", "Null(Object,StackTrace)", "~(Object?,Object?)", "0&(String,int?)", "Object?(Object?)", "String?(String)", "bool(String)", "String(String?)", "Object(String)", "int(@,@)", "Version(String)"],
     interceptorsByTag: null,
     leafTags: null,
     arrayRti: Symbol("$ti")
   };
-  A._Universe_addRules(init.typeUniverse, JSON.parse('{"PlainJavaScriptObject":"LegacyJavaScriptObject","UnknownJavaScriptObject":"LegacyJavaScriptObject","JavaScriptFunction":"LegacyJavaScriptObject","NativeArrayBuffer":"NativeByteBuffer","JSBool":{"bool":[],"TrustedGetRuntimeType":[]},"JSNull":{"TrustedGetRuntimeType":[]},"JavaScriptObject":{"JSObject":[]},"LegacyJavaScriptObject":{"JSObject":[]},"JSArray":{"List":["1"],"EfficientLengthIterable":["1"],"JSObject":[],"Iterable":["1"]},"JSArraySafeToStringHook":{"SafeToStringHook":[]},"JSUnmodifiableArray":{"JSArray":["1"],"List":["1"],"EfficientLengthIterable":["1"],"JSObject":[],"Iterable":["1"]},"ArrayIterator":{"Iterator":["1"]},"JSNumber":{"double":[],"num":[],"Comparable":["num"]},"JSInt":{"double":[],"int":[],"num":[],"Comparable":["num"],"TrustedGetRuntimeType":[]},"JSNumNotInt":{"double":[],"num":[],"Comparable":["num"],"TrustedGetRuntimeType":[]},"JSString":{"String":[],"Comparable":["String"],"Pattern":[],"TrustedGetRuntimeType":[]},"_CastIterableBase":{"Iterable":["2"]},"CastIterator":{"Iterator":["2"]},"CastIterable":{"_CastIterableBase":["1","2"],"Iterable":["2"],"Iterable.E":"2"},"_EfficientLengthCastIterable":{"CastIterable":["1","2"],"_CastIterableBase":["1","2"],"EfficientLengthIterable":["2"],"Iterable":["2"],"Iterable.E":"2"},"_CastListBase":{"ListBase":["2"],"List":["2"],"_CastIterableBase":["1","2"],"EfficientLengthIterable":["2"],"Iterable":["2"]},"CastList":{"_CastListBase":["1","2"],"ListBase":["2"],"List":["2"],"_CastIterableBase":["1","2"],"EfficientLengthIterable":["2"],"Iterable":["2"],"ListBase.E":"2","Iterable.E":"2"},"CastMap":{"MapBase":["3","4"],"Map":["3","4"],"MapBase.K":"3","MapBase.V":"4"},"LateError":{"Error":[]},"CodeUnits":{"ListBase":["int"],"UnmodifiableListMixin":["int"],"List":["int"],"EfficientLengthIterable":["int"],"Iterable":["int"],"ListBase.E":"int","UnmodifiableListMixin.E":"int"},"EfficientLengthIterable":{"Iterable":["1"]},"ListIterable":{"EfficientLengthIterable":["1"],"Iterable":["1"]},"SubListIterable":{"ListIterable":["1"],"EfficientLengthIterable":["1"],"Iterable":["1"],"Iterable.E":"1","ListIterable.E":"1"},"ListIterator":{"Iterator":["1"]},"MappedIterable":{"Iterable":["2"],"Iterable.E":"2"},"EfficientLengthMappedIterable":{"MappedIterable":["1","2"],"EfficientLengthIterable":["2"],"Iterable":["2"],"Iterable.E":"2"},"MappedIterator":{"Iterator":["2"]},"MappedListIterable":{"ListIterable":["2"],"EfficientLengthIterable":["2"],"Iterable":["2"],"Iterable.E":"2","ListIterable.E":"2"},"WhereIterable":{"Iterable":["1"],"Iterable.E":"1"},"WhereIterator":{"Iterator":["1"]},"WhereTypeIterable":{"Iterable":["1"],"Iterable.E":"1"},"WhereTypeIterator":{"Iterator":["1"]},"UnmodifiableListBase":{"ListBase":["1"],"UnmodifiableListMixin":["1"],"List":["1"],"EfficientLengthIterable":["1"],"Iterable":["1"]},"NullError":{"TypeError":[],"Error":[]},"JsNoSuchMethodError":{"Error":[]},"UnknownJsTypeError":{"Error":[]},"_StackTrace":{"StackTrace":[]},"Closure":{"Function":[]},"Closure0Args":{"Function":[]},"Closure2Args":{"Function":[]},"TearOffClosure":{"Function":[]},"StaticClosure":{"Function":[]},"BoundClosure":{"Function":[]},"RuntimeError":{"Error":[]},"JsLinkedHashMap":{"MapBase":["1","2"],"LinkedHashMap":["1","2"],"Map":["1","2"],"MapBase.K":"1","MapBase.V":"2"},"LinkedHashMapKeysIterable":{"EfficientLengthIterable":["1"],"Iterable":["1"],"Iterable.E":"1"},"LinkedHashMapKeyIterator":{"Iterator":["1"]},"JSSyntaxRegExp":{"RegExp":[],"Pattern":[]},"_MatchImplementation":{"RegExpMatch":[],"Match":[]},"_AllMatchesIterable":{"Iterable":["RegExpMatch"],"Iterable.E":"RegExpMatch"},"_AllMatchesIterator":{"Iterator":["RegExpMatch"]},"StringMatch":{"Match":[]},"_StringAllMatchesIterable":{"Iterable":["Match"],"Iterable.E":"Match"},"_StringAllMatchesIterator":{"Iterator":["Match"]},"NativeByteBuffer":{"JSObject":[],"ByteBuffer":[],"TrustedGetRuntimeType":[]},"NativeTypedData":{"JSObject":[]},"NativeByteData":{"ByteData":[],"JSObject":[],"TrustedGetRuntimeType":[]},"NativeTypedArray":{"JavaScriptIndexingBehavior":["1"],"JSObject":[]},"NativeTypedArrayOfDouble":{"ListBase":["double"],"NativeTypedArray":["double"],"List":["double"],"JavaScriptIndexingBehavior":["double"],"EfficientLengthIterable":["double"],"JSObject":[],"Iterable":["double"],"FixedLengthListMixin":["double"]},"NativeTypedArrayOfInt":{"ListBase":["int"],"NativeTypedArray":["int"],"List":["int"],"JavaScriptIndexingBehavior":["int"],"EfficientLengthIterable":["int"],"JSObject":[],"Iterable":["int"],"FixedLengthListMixin":["int"]},"NativeFloat32List":{"Float32List":[],"ListBase":["double"],"NativeTypedArray":["double"],"List":["double"],"JavaScriptIndexingBehavior":["double"],"EfficientLengthIterable":["double"],"JSObject":[],"Iterable":["double"],"FixedLengthListMixin":["double"],"TrustedGetRuntimeType":[],"ListBase.E":"double"},"NativeFloat64List":{"Float64List":[],"ListBase":["double"],"NativeTypedArray":["double"],"List":["double"],"JavaScriptIndexingBehavior":["double"],"EfficientLengthIterable":["double"],"JSObject":[],"Iterable":["double"],"FixedLengthListMixin":["double"],"TrustedGetRuntimeType":[],"ListBase.E":"double"},"NativeInt16List":{"Int16List":[],"ListBase":["int"],"NativeTypedArray":["int"],"List":["int"],"JavaScriptIndexingBehavior":["int"],"EfficientLengthIterable":["int"],"JSObject":[],"Iterable":["int"],"FixedLengthListMixin":["int"],"TrustedGetRuntimeType":[],"ListBase.E":"int"},"NativeInt32List":{"Int32List":[],"ListBase":["int"],"NativeTypedArray":["int"],"List":["int"],"JavaScriptIndexingBehavior":["int"],"EfficientLengthIterable":["int"],"JSObject":[],"Iterable":["int"],"FixedLengthListMixin":["int"],"TrustedGetRuntimeType":[],"ListBase.E":"int"},"NativeInt8List":{"Int8List":[],"ListBase":["int"],"NativeTypedArray":["int"],"List":["int"],"JavaScriptIndexingBehavior":["int"],"EfficientLengthIterable":["int"],"JSObject":[],"Iterable":["int"],"FixedLengthListMixin":["int"],"TrustedGetRuntimeType":[],"ListBase.E":"int"},"NativeUint16List":{"Uint16List":[],"ListBase":["int"],"NativeTypedArray":["int"],"List":["int"],"JavaScriptIndexingBehavior":["int"],"EfficientLengthIterable":["int"],"JSObject":[],"Iterable":["int"],"FixedLengthListMixin":["int"],"TrustedGetRuntimeType":[],"ListBase.E":"int"},"NativeUint32List":{"Uint32List":[],"ListBase":["int"],"NativeTypedArray":["int"],"List":["int"],"JavaScriptIndexingBehavior":["int"],"EfficientLengthIterable":["int"],"JSObject":[],"Iterable":["int"],"FixedLengthListMixin":["int"],"TrustedGetRuntimeType":[],"ListBase.E":"int"},"NativeUint8ClampedList":{"Uint8ClampedList":[],"ListBase":["int"],"NativeTypedArray":["int"],"List":["int"],"JavaScriptIndexingBehavior":["int"],"EfficientLengthIterable":["int"],"JSObject":[],"Iterable":["int"],"FixedLengthListMixin":["int"],"TrustedGetRuntimeType":[],"ListBase.E":"int"},"NativeUint8List":{"Uint8List":[],"ListBase":["int"],"NativeTypedArray":["int"],"List":["int"],"JavaScriptIndexingBehavior":["int"],"EfficientLengthIterable":["int"],"JSObject":[],"Iterable":["int"],"FixedLengthListMixin":["int"],"TrustedGetRuntimeType":[],"ListBase.E":"int"},"_Error":{"Error":[]},"_TypeError":{"TypeError":[],"Error":[]},"AsyncError":{"Error":[]},"_AsyncCompleter":{"_Completer":["1"]},"_Future":{"Future":["1"]},"_Zone":{"Zone":[]},"_RootZone":{"_Zone":[],"Zone":[]},"_HashMap":{"MapBase":["1","2"],"Map":["1","2"]},"_IdentityHashMap":{"_HashMap":["1","2"],"MapBase":["1","2"],"Map":["1","2"],"MapBase.K":"1","MapBase.V":"2"},"_HashMapKeyIterable":{"EfficientLengthIterable":["1"],"Iterable":["1"],"Iterable.E":"1"},"_HashMapKeyIterator":{"Iterator":["1"]},"ListBase":{"List":["1"],"EfficientLengthIterable":["1"],"Iterable":["1"]},"MapBase":{"Map":["1","2"]},"_JsonMap":{"MapBase":["String","@"],"Map":["String","@"],"MapBase.K":"String","MapBase.V":"@"},"_JsonMapKeyIterable":{"ListIterable":["String"],"EfficientLengthIterable":["String"],"Iterable":["String"],"Iterable.E":"String","ListIterable.E":"String"},"Base64Codec":{"Codec":["List<int>","String"]},"Encoding":{"Codec":["String","List<int>"]},"JsonCodec":{"Codec":["Object?","String"]},"Utf8Codec":{"Codec":["String","List<int>"]},"double":{"num":[],"Comparable":["num"]},"int":{"num":[],"Comparable":["num"]},"List":{"EfficientLengthIterable":["1"],"Iterable":["1"]},"num":{"Comparable":["num"]},"RegExpMatch":{"Match":[]},"String":{"Comparable":["String"],"Pattern":[]},"AssertionError":{"Error":[]},"TypeError":{"Error":[]},"ArgumentError":{"Error":[]},"RangeError":{"Error":[]},"IndexError":{"Error":[]},"UnsupportedError":{"Error":[]},"UnimplementedError":{"Error":[]},"StateError":{"Error":[]},"ConcurrentModificationError":{"Error":[]},"OutOfMemoryError":{"Error":[]},"StackOverflowError":{"Error":[]},"_StringStackTrace":{"StackTrace":[]},"StringBuffer":{"StringSink":[]},"_Uri":{"Uri":[]},"_SimpleUri":{"Uri":[]},"_DataUri":{"Uri":[]},"PosixStyle":{"InternalStyle":[]},"UrlStyle":{"InternalStyle":[]},"WindowsStyle":{"InternalStyle":[]},"Version":{"VersionRange":[],"Comparable":["VersionRange"]},"Int8List":{"List":["int"],"EfficientLengthIterable":["int"],"Iterable":["int"]},"Uint8List":{"List":["int"],"EfficientLengthIterable":["int"],"Iterable":["int"]},"Uint8ClampedList":{"List":["int"],"EfficientLengthIterable":["int"],"Iterable":["int"]},"Int16List":{"List":["int"],"EfficientLengthIterable":["int"],"Iterable":["int"]},"Uint16List":{"List":["int"],"EfficientLengthIterable":["int"],"Iterable":["int"]},"Int32List":{"List":["int"],"EfficientLengthIterable":["int"],"Iterable":["int"]},"Uint32List":{"List":["int"],"EfficientLengthIterable":["int"],"Iterable":["int"]},"Float32List":{"List":["double"],"EfficientLengthIterable":["double"],"Iterable":["double"]},"Float64List":{"List":["double"],"EfficientLengthIterable":["double"],"Iterable":["double"]},"VersionRange":{"Comparable":["VersionRange"]}}'));
+  A._Universe_addRules(init.typeUniverse, JSON.parse('{"PlainJavaScriptObject":"LegacyJavaScriptObject","UnknownJavaScriptObject":"LegacyJavaScriptObject","JavaScriptFunction":"LegacyJavaScriptObject","NativeArrayBuffer":"NativeByteBuffer","JSBool":{"bool":[],"TrustedGetRuntimeType":[]},"JSNull":{"TrustedGetRuntimeType":[]},"JavaScriptObject":{"JSObject":[]},"LegacyJavaScriptObject":{"JSObject":[]},"JSArray":{"List":["1"],"EfficientLengthIterable":["1"],"JSObject":[],"Iterable":["1"]},"JSArraySafeToStringHook":{"SafeToStringHook":[]},"JSUnmodifiableArray":{"JSArray":["1"],"List":["1"],"EfficientLengthIterable":["1"],"JSObject":[],"Iterable":["1"]},"ArrayIterator":{"Iterator":["1"]},"JSNumber":{"double":[],"num":[],"Comparable":["num"]},"JSInt":{"double":[],"int":[],"num":[],"Comparable":["num"],"TrustedGetRuntimeType":[]},"JSNumNotInt":{"double":[],"num":[],"Comparable":["num"],"TrustedGetRuntimeType":[]},"JSString":{"String":[],"Comparable":["String"],"Pattern":[],"TrustedGetRuntimeType":[]},"_CastIterableBase":{"Iterable":["2"]},"CastIterator":{"Iterator":["2"]},"CastIterable":{"_CastIterableBase":["1","2"],"Iterable":["2"],"Iterable.E":"2"},"_EfficientLengthCastIterable":{"CastIterable":["1","2"],"_CastIterableBase":["1","2"],"EfficientLengthIterable":["2"],"Iterable":["2"],"Iterable.E":"2"},"_CastListBase":{"ListBase":["2"],"List":["2"],"_CastIterableBase":["1","2"],"EfficientLengthIterable":["2"],"Iterable":["2"]},"CastList":{"_CastListBase":["1","2"],"ListBase":["2"],"List":["2"],"_CastIterableBase":["1","2"],"EfficientLengthIterable":["2"],"Iterable":["2"],"ListBase.E":"2","Iterable.E":"2"},"CastMap":{"MapBase":["3","4"],"Map":["3","4"],"MapBase.K":"3","MapBase.V":"4"},"LateError":{"Error":[]},"CodeUnits":{"ListBase":["int"],"UnmodifiableListMixin":["int"],"List":["int"],"EfficientLengthIterable":["int"],"Iterable":["int"],"ListBase.E":"int","UnmodifiableListMixin.E":"int"},"EfficientLengthIterable":{"Iterable":["1"]},"ListIterable":{"EfficientLengthIterable":["1"],"Iterable":["1"]},"SubListIterable":{"ListIterable":["1"],"EfficientLengthIterable":["1"],"Iterable":["1"],"ListIterable.E":"1","Iterable.E":"1"},"ListIterator":{"Iterator":["1"]},"MappedIterable":{"Iterable":["2"],"Iterable.E":"2"},"EfficientLengthMappedIterable":{"MappedIterable":["1","2"],"EfficientLengthIterable":["2"],"Iterable":["2"],"Iterable.E":"2"},"MappedIterator":{"Iterator":["2"]},"MappedListIterable":{"ListIterable":["2"],"EfficientLengthIterable":["2"],"Iterable":["2"],"ListIterable.E":"2","Iterable.E":"2"},"WhereIterable":{"Iterable":["1"],"Iterable.E":"1"},"WhereIterator":{"Iterator":["1"]},"WhereTypeIterable":{"Iterable":["1"],"Iterable.E":"1"},"WhereTypeIterator":{"Iterator":["1"]},"UnmodifiableListBase":{"ListBase":["1"],"UnmodifiableListMixin":["1"],"List":["1"],"EfficientLengthIterable":["1"],"Iterable":["1"]},"NullError":{"TypeError":[],"Error":[]},"JsNoSuchMethodError":{"Error":[]},"UnknownJsTypeError":{"Error":[]},"_StackTrace":{"StackTrace":[]},"Closure":{"Function":[]},"Closure0Args":{"Function":[]},"Closure2Args":{"Function":[]},"TearOffClosure":{"Function":[]},"StaticClosure":{"Function":[]},"BoundClosure":{"Function":[]},"RuntimeError":{"Error":[]},"JsLinkedHashMap":{"MapBase":["1","2"],"LinkedHashMap":["1","2"],"Map":["1","2"],"MapBase.K":"1","MapBase.V":"2"},"LinkedHashMapKeysIterable":{"EfficientLengthIterable":["1"],"Iterable":["1"],"Iterable.E":"1"},"LinkedHashMapKeyIterator":{"Iterator":["1"]},"JSSyntaxRegExp":{"RegExp":[],"Pattern":[]},"_MatchImplementation":{"RegExpMatch":[],"Match":[]},"_AllMatchesIterable":{"Iterable":["RegExpMatch"],"Iterable.E":"RegExpMatch"},"_AllMatchesIterator":{"Iterator":["RegExpMatch"]},"StringMatch":{"Match":[]},"_StringAllMatchesIterable":{"Iterable":["Match"],"Iterable.E":"Match"},"_StringAllMatchesIterator":{"Iterator":["Match"]},"NativeByteBuffer":{"JSObject":[],"ByteBuffer":[],"TrustedGetRuntimeType":[]},"NativeTypedData":{"JSObject":[]},"NativeByteData":{"ByteData":[],"JSObject":[],"TrustedGetRuntimeType":[]},"NativeTypedArray":{"JavaScriptIndexingBehavior":["1"],"JSObject":[]},"NativeTypedArrayOfDouble":{"ListBase":["double"],"NativeTypedArray":["double"],"List":["double"],"JavaScriptIndexingBehavior":["double"],"EfficientLengthIterable":["double"],"JSObject":[],"Iterable":["double"],"FixedLengthListMixin":["double"]},"NativeTypedArrayOfInt":{"ListBase":["int"],"NativeTypedArray":["int"],"List":["int"],"JavaScriptIndexingBehavior":["int"],"EfficientLengthIterable":["int"],"JSObject":[],"Iterable":["int"],"FixedLengthListMixin":["int"]},"NativeFloat32List":{"Float32List":[],"ListBase":["double"],"NativeTypedArray":["double"],"List":["double"],"JavaScriptIndexingBehavior":["double"],"EfficientLengthIterable":["double"],"JSObject":[],"Iterable":["double"],"FixedLengthListMixin":["double"],"TrustedGetRuntimeType":[],"ListBase.E":"double"},"NativeFloat64List":{"Float64List":[],"ListBase":["double"],"NativeTypedArray":["double"],"List":["double"],"JavaScriptIndexingBehavior":["double"],"EfficientLengthIterable":["double"],"JSObject":[],"Iterable":["double"],"FixedLengthListMixin":["double"],"TrustedGetRuntimeType":[],"ListBase.E":"double"},"NativeInt16List":{"Int16List":[],"ListBase":["int"],"NativeTypedArray":["int"],"List":["int"],"JavaScriptIndexingBehavior":["int"],"EfficientLengthIterable":["int"],"JSObject":[],"Iterable":["int"],"FixedLengthListMixin":["int"],"TrustedGetRuntimeType":[],"ListBase.E":"int"},"NativeInt32List":{"Int32List":[],"ListBase":["int"],"NativeTypedArray":["int"],"List":["int"],"JavaScriptIndexingBehavior":["int"],"EfficientLengthIterable":["int"],"JSObject":[],"Iterable":["int"],"FixedLengthListMixin":["int"],"TrustedGetRuntimeType":[],"ListBase.E":"int"},"NativeInt8List":{"Int8List":[],"ListBase":["int"],"NativeTypedArray":["int"],"List":["int"],"JavaScriptIndexingBehavior":["int"],"EfficientLengthIterable":["int"],"JSObject":[],"Iterable":["int"],"FixedLengthListMixin":["int"],"TrustedGetRuntimeType":[],"ListBase.E":"int"},"NativeUint16List":{"Uint16List":[],"ListBase":["int"],"NativeTypedArray":["int"],"List":["int"],"JavaScriptIndexingBehavior":["int"],"EfficientLengthIterable":["int"],"JSObject":[],"Iterable":["int"],"FixedLengthListMixin":["int"],"TrustedGetRuntimeType":[],"ListBase.E":"int"},"NativeUint32List":{"Uint32List":[],"ListBase":["int"],"NativeTypedArray":["int"],"List":["int"],"JavaScriptIndexingBehavior":["int"],"EfficientLengthIterable":["int"],"JSObject":[],"Iterable":["int"],"FixedLengthListMixin":["int"],"TrustedGetRuntimeType":[],"ListBase.E":"int"},"NativeUint8ClampedList":{"Uint8ClampedList":[],"ListBase":["int"],"NativeTypedArray":["int"],"List":["int"],"JavaScriptIndexingBehavior":["int"],"EfficientLengthIterable":["int"],"JSObject":[],"Iterable":["int"],"FixedLengthListMixin":["int"],"TrustedGetRuntimeType":[],"ListBase.E":"int"},"NativeUint8List":{"Uint8List":[],"ListBase":["int"],"NativeTypedArray":["int"],"List":["int"],"JavaScriptIndexingBehavior":["int"],"EfficientLengthIterable":["int"],"JSObject":[],"Iterable":["int"],"FixedLengthListMixin":["int"],"TrustedGetRuntimeType":[],"ListBase.E":"int"},"_Error":{"Error":[]},"_TypeError":{"TypeError":[],"Error":[]},"AsyncError":{"Error":[]},"_AsyncCompleter":{"_Completer":["1"]},"_Future":{"Future":["1"]},"_Zone":{"Zone":[]},"_RootZone":{"_Zone":[],"Zone":[]},"_HashMap":{"MapBase":["1","2"],"Map":["1","2"]},"_IdentityHashMap":{"_HashMap":["1","2"],"MapBase":["1","2"],"Map":["1","2"],"MapBase.K":"1","MapBase.V":"2"},"_HashMapKeyIterable":{"EfficientLengthIterable":["1"],"Iterable":["1"],"Iterable.E":"1"},"_HashMapKeyIterator":{"Iterator":["1"]},"ListBase":{"List":["1"],"EfficientLengthIterable":["1"],"Iterable":["1"]},"MapBase":{"Map":["1","2"]},"_JsonMap":{"MapBase":["String","@"],"Map":["String","@"],"MapBase.K":"String","MapBase.V":"@"},"_JsonMapKeyIterable":{"ListIterable":["String"],"EfficientLengthIterable":["String"],"Iterable":["String"],"ListIterable.E":"String","Iterable.E":"String"},"Base64Codec":{"Codec":["List<int>","String"]},"Encoding":{"Codec":["String","List<int>"]},"JsonCodec":{"Codec":["Object?","String"]},"Utf8Codec":{"Codec":["String","List<int>"]},"double":{"num":[],"Comparable":["num"]},"int":{"num":[],"Comparable":["num"]},"List":{"EfficientLengthIterable":["1"],"Iterable":["1"]},"num":{"Comparable":["num"]},"RegExpMatch":{"Match":[]},"String":{"Comparable":["String"],"Pattern":[]},"AssertionError":{"Error":[]},"TypeError":{"Error":[]},"ArgumentError":{"Error":[]},"RangeError":{"Error":[]},"IndexError":{"Error":[]},"UnsupportedError":{"Error":[]},"UnimplementedError":{"Error":[]},"StateError":{"Error":[]},"ConcurrentModificationError":{"Error":[]},"OutOfMemoryError":{"Error":[]},"StackOverflowError":{"Error":[]},"_StringStackTrace":{"StackTrace":[]},"StringBuffer":{"StringSink":[]},"_Uri":{"Uri":[]},"_SimpleUri":{"Uri":[]},"_DataUri":{"Uri":[]},"PosixStyle":{"InternalStyle":[]},"UrlStyle":{"InternalStyle":[]},"WindowsStyle":{"InternalStyle":[]},"Version":{"VersionRange":[],"Comparable":["VersionRange"]},"Int8List":{"List":["int"],"EfficientLengthIterable":["int"],"Iterable":["int"]},"Uint8List":{"List":["int"],"EfficientLengthIterable":["int"],"Iterable":["int"]},"Uint8ClampedList":{"List":["int"],"EfficientLengthIterable":["int"],"Iterable":["int"]},"Int16List":{"List":["int"],"EfficientLengthIterable":["int"],"Iterable":["int"]},"Uint16List":{"List":["int"],"EfficientLengthIterable":["int"],"Iterable":["int"]},"Int32List":{"List":["int"],"EfficientLengthIterable":["int"],"Iterable":["int"]},"Uint32List":{"List":["int"],"EfficientLengthIterable":["int"],"Iterable":["int"]},"Float32List":{"List":["double"],"EfficientLengthIterable":["double"],"Iterable":["double"]},"Float64List":{"List":["double"],"EfficientLengthIterable":["double"],"Iterable":["double"]},"VersionRange":{"Comparable":["VersionRange"]}}'));
   A._Universe_addErasedTypes(init.typeUniverse, JSON.parse('{"UnmodifiableListBase":1,"__CastListBase__CastIterableBase_ListMixin":2,"NativeTypedArray":1,"Converter":2}'));
   var string$ = {
     ______: "\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\u03f6\x00\u0404\u03f4 \u03f4\u03f6\u01f6\u01f6\u03f6\u03fc\u01f4\u03ff\u03ff\u0584\u03ff\u03ff\u03ff\u03ff\u03ff\u03ff\u03ff\u03ff\u03ff\u03ff\u05d4\u01f4\x00\u01f4\x00\u0504\u05c4\u03ff\u03ff\u03ff\u03ff\u03ff\u03ff\u03ff\u03ff\u03ff\u03ff\u03ff\u03ff\u03ff\u03ff\u03ff\u03ff\u03ff\u03ff\u03ff\u03ff\u03ff\u03ff\u03ff\u03ff\u03ff\u03ff\u0400\x00\u0400\u0200\u03f7\u0200\u03ff\u03ff\u03ff\u03ff\u03ff\u03ff\u03ff\u03ff\u03ff\u03ff\u03ff\u03ff\u03ff\u03ff\u03ff\u03ff\u03ff\u03ff\u03ff\u03ff\u03ff\u03ff\u03ff\u03ff\u03ff\u03ff\u0200\u0200\u0200\u03f7\x00",
@@ -9584,7 +9826,9 @@
       List_dynamic: findType("List<@>"),
       List_int: findType("List<int>"),
       Map_dynamic_dynamic: findType("Map<@,@>"),
+      Map_of_String_and_nullable_Object: findType("Map<String,Object?>"),
       MappedListIterable_String_Object: findType("MappedListIterable<String,Object>"),
+      MappedListIterable_String_String: findType("MappedListIterable<String,String>"),
       MappedListIterable_String_dynamic: findType("MappedListIterable<String,@>"),
       Null: findType("Null"),
       Object: findType("Object"),
@@ -9593,6 +9837,7 @@
       RegExpMatch: findType("RegExpMatch"),
       StackTrace: findType("StackTrace"),
       String: findType("String"),
+      String_Function_String: findType("String(String)"),
       TrustedGetRuntimeType: findType("TrustedGetRuntimeType"),
       TypeError: findType("TypeError"),
       Uint16List: findType("Uint16List"),
@@ -9925,11 +10170,11 @@
   Function.prototype.call$4 = function(a, b, c, d) {
     return this(a, b, c, d);
   };
-  Function.prototype.call$2$0 = function() {
-    return this();
-  };
   Function.prototype.call$1$1 = function(a) {
     return this(a);
+  };
+  Function.prototype.call$2$0 = function() {
+    return this();
   };
   Function.prototype.call$1$0 = function() {
     return this();

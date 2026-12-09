@@ -60,11 +60,25 @@ The action takes the following inputs:
       [Dart system requirements](https://dart.dev/get-dart#system-requirements)
       for valid combinations.
 
+  * `cache`: Whether to cache the downloaded Dart SDK in the GitHub Actions
+    cache.
+    * Defaults to `true` and is automatically skipped for `raw` builds.
+    * Restores from the cache on all runs (including pull requests and feature
+      branches), but only writes new cache entries on the repository's default
+      branch (`refs/heads/<default_branch>`). This prevents pull requests from
+      creating duplicate per-PR copies of the SDK while still letting every PR
+      hit the default branch's cache.
+    * Each cached Dart SDK is ~220–250 MiB compressed against GitHub's 10 GB
+      per-repository cache limit. Set `cache: false` if your repository is tight
+      on cache quota.
+
 ## Outputs
 
-The action produces the following output:
+The action produces the following outputs:
 
   * `dart-version`: The version of the Dart SDK that was installed.
+  * `cache-hit`: Whether the Dart SDK was restored from the GitHub Actions
+    cache (`'true'` or `'false'`).
 
 ## Matrix testing example
 
