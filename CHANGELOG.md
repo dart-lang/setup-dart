@@ -1,10 +1,14 @@
-## v1.8.3-wip
+## v1.9.0
 
 * Add the `dart install` bin directory to `PATH` ([#181][]).
+* Cache the downloaded Dart SDK in the GitHub Actions cache by default (restores on all runs, saves only on the default branch, skipped for `raw` builds; opt out with `cache: false`), and add a `cache-hit` output ([#216][]).
 * Support the `{package}` placeholder in `publish.yml`'s `working-directory` input, expanding `<package>` from `<package>-v<version>` release tags.
 * Add `ignore-warnings` input to `publish.yml` to pass `--ignore-warnings` to `dart pub publish --dry-run`.
+* Update `publish.yml` reusable workflow to reference `setup-dart@v1.8.2` and `flutter-actions/setup-flutter` v5.0.
+* Bump `undici` to `6.29.2`.
 
 [#181]: https://github.com/dart-lang/setup-dart/issues/181
+[#216]: https://github.com/dart-lang/setup-dart/pull/216
 
 ## v1.8.2
 
