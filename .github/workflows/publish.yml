@@ -91,13 +91,13 @@ jobs:
           echo "directory=$dir" >> "$GITHUB_OUTPUT"
 
       - name: Set up Dart
-        uses: dart-lang/setup-dart@2286a0c042b44434fe26d292bbce8d34f7ec662b # v1.8.2
+        uses: dart-lang/setup-dart@cee4e449d4fea02e63936d7de06aebedcd436e91 # v1.9.0
         with:
           sdk: ${{ inputs.sdk }}
 
       - name: Set up Flutter
         if: ${{ inputs.use-flutter }}
-        uses: flutter-actions/setup-flutter@0e3ac53a5126c46be01612423cf26b5d59018adc
+        uses: flutter-actions/setup-flutter@ce48b5950bc4bcf301454b20d84f1d59f69fc5a8
 
       - name: Install dependencies
         run: dart pub get
@@ -149,7 +149,7 @@ jobs:
           echo "directory=$dir" >> "$GITHUB_OUTPUT"
 
       - name: Set up Dart
-        uses: dart-lang/setup-dart@2286a0c042b44434fe26d292bbce8d34f7ec662b # v1.8.2
+        uses: dart-lang/setup-dart@cee4e449d4fea02e63936d7de06aebedcd436e91 # v1.9.0
         with:
           sdk: ${{ inputs.sdk }}
 
@@ -178,7 +178,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Set up Dart
-        uses: dart-lang/setup-dart@2286a0c042b44434fe26d292bbce8d34f7ec662b # v1.8.2
+        uses: dart-lang/setup-dart@cee4e449d4fea02e63936d7de06aebedcd436e91 # v1.9.0
         with:
           sdk: ${{ inputs.sdk }}
 
